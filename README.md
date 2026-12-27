@@ -1,0 +1,85 @@
+# Manipulator Lab
+
+[Open the interactive lab](https://sahilvuppala.github.io/manipulator-lab/) · [Start the textbook](https://sahilvuppala.github.io/manipulator-lab/#learn0) · [Practise numericals](https://sahilvuppala.github.io/manipulator-lab/#review6)
+
+A browser-based robotics textbook and two-link manipulator lab. Explore a pose, predict what a joint will do, and compare the prediction with the live mathematics. The app runs locally in Rust compiled to WebAssembly. It needs no account, server-side computation or external assets.
+
+![The 2R arm, joint controls and live results](docs/lab.png)
+
+## A five-minute experiment
+
+1. Open **Forward kinematics**. Set the two lengths to 1 m and the angles to 0° and 90°. The tool lands at (1, 1) m. Inspect the last column of the cumulative matrix in **Transforms**.
+2. Open **Inverse kinematics** and switch elbows. Both solutions reach the same position. Compare the orientation. Drag the green target beyond the arm's reach to see the warning.
+3. In **Jacobian**, set the elbow angle to 0°. The position Jacobian loses rank. The two column arrows become parallel.
+4. In **Dynamics**, choose **Apply τ**, then **Balance gravity at rest**. Press play. Add payload without rebalancing and step again. Inspect the time histories in **Motion plots** and the signed bars in **Torque terms**.
+
+Drag to orbit, Shift-drag or right-drag to pan, and scroll to zoom. Touch users can drag the model or IK crosshair and use the view selector and zoom buttons. Choose **Front** for a straight-on XY view. Alt-drag anywhere in the viewport to move the IK target. The fit button restores the camera. Escape closes expanded views and dialogs.
+
+The textbook has 32 lessons with experiments, mathematical explanations, worked examples and instant-feedback checks. Correct answers mark a lesson complete. Revision includes comparison tables, definitions, formula sheets, 32 viva questions, 12 numerical exercises and bookmarks. Completion and bookmarks use two origin-local browser storage keys prefixed with `manipulator-lab.v1.`. Reset them from Revision. Storage restrictions or clearing site data can prevent persistence.
+
+![A closed-chain Delta illustration in the textbook](docs/delta.png)
+
+## Mathematical conventions and boundaries
+
+- The 2R arm moves in a vertical XY plane. +Y is up, +Z points toward the front camera, and positive angles turn counterclockwise. Gravity is (0, −g). Both joint angles are relative, measured from +X at the base and from link one at the elbow.
+- Calculations use f64 in SI units and radians. Controls display angles in degrees. The tool orientation is the unwrapped sum of the two joint angles. Rotation matrices use column vectors and standard DH. The spatial DH explorer is separate from the planar simulation.
+- The position Jacobian is 2 × 2. The elbow-up branch uses negative elbow angle, with the target along +X as reference. The elbow-down branch uses the opposite sign. At a boundary the solutions can coincide modulo 2π. Equal link lengths at the origin admit arbitrary allowed shoulder angles with a fully folded elbow. Limits are bounded by ±180°. Infeasible targets leave the last valid pose visible. Workspace shading is a sampled mesh of the allowed joint rectangle. The solver uses analytic geometry.
+- Central inertias are measured about Z through each link's centre of mass. The defaults represent slender uniform rods. Changing length preserves the fractional CoM location. Mass and inertia remain independently specified. Payload is a point mass at the tool. Yellow markers and arrows indicate CoMs and link weights.
+- Required torque uses specified initial rates and constant accelerations. Applied torque uses fixed-step fourth-order Runge–Kutta at 480 Hz. One UI step advances eight substeps. Rewind restores the initial motion. Changing an input starts a fresh history. Kinematic playback illustrates a prescribed sinusoidal sweep. Plots keep the most recent 720 display samples. Long frame delays are capped to avoid catch-up jumps.
+- Hard stops pause at the last valid state. No impact response, friction, contact, collision checking, motor model or hardware control is included. Applied-torque runs stop if a joint speed exceeds 100 rad/s. Large torques and very small inertias can be numerically demanding. This is a teaching tool.
+- Joint and architecture illustrations are conceptual. Their sliders represent joint coordinates or the Delta platform position inside a restricted working region. Only the 2R lab integrates dynamics.
+
+![Angles, rates, accelerations, torques and their contributions](docs/plots.png)
+
+## Build and test
+
+Use stable Rust with a native linker. Install the WASM target and the CLI version matching the locked Rust crate.
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.106 --locked
+cargo test --locked
+bash build.sh
+```
+
+On Windows, use `./build.ps1` in PowerShell in place of the final command. A matching [official prebuilt wasm-bindgen release](https://github.com/wasm-bindgen/wasm-bindgen/releases/tag/0.2.106) on PATH also works. The scripts compile the optimized build, generate browser bindings and copy the loader and icon to `dist/`.
+
+Serve that directory using a static file server, for example `python -m http.server 8080 --directory dist --bind 127.0.0.1`. Open [localhost](http://127.0.0.1:8080/). Use HTTP with the `application/wasm` MIME type. Opening a local file directly can block module imports. The deployed app only needs a modern browser with WebAssembly and WebGL 2. If graphics are unavailable, the reading material and numerical tools still work.
+
+[Validation notes and browser checks](docs/validation.md) describe reproducible checks. Tests cover analytical FK, both IK branches, workspace boundaries, folded configurations, joint limits, finite-difference Jacobians, DH composition, two independent dynamics formulations, gravity balance, energy drift and geometry.
+
+## Source guide
+
+| Path | Responsibility |
+| --- | --- |
+| `src/robot.rs` | Reusable kinematics, DH, dynamics, Newton–Euler cross-check and RK4 |
+| `src/lab.rs` | Experiment state, mode transitions, samples and playback |
+| `src/scene.rs`, `src/demos.rs` | Procedural meshes, transforms, camera and conceptual mechanisms |
+| `src/render.rs` | WebGL 2 adapter, vertex and fragment shaders |
+| `src/lessons.rs` | Lesson definitions, checks, revision, exercises and references |
+| `src/ui.rs`, `src/icons.rs`, `src/style.css` | Rust-generated controls, tables, plots and static styling |
+| `src/browser.rs` | Rust event handling, routing, storage, animation timing and picking |
+| `index.html` | Minimal module bootstrap and loading error state |
+| `tests/analytical.rs` | Independent numerical and analytical assertions |
+
+The app uses [glam](https://docs.rs/glam/0.30.9/glam/) for vector and matrix operations and [web-sys](https://docs.rs/web-sys/latest/web_sys/struct.WebGl2RenderingContext.html) for browser access. Rust creates the UI and generates the 3D geometry, SVG plots and icons. The GPU executes the embedded shaders. Browser JavaScript consists of the module loader and generated wasm-bindgen bindings. No JavaScript application framework, remote font, tracker, database or paid service is needed.
+
+## Deployment
+
+The [Pages workflow](.github/workflows/pages.yml) runs on pushes to main and manual dispatch. It tests the Rust code, verifies the wasm-bindgen archive checksum, builds the release and publishes only `dist/`. Relative asset paths and hash-based routes support the repository subpath. For a fork choose GitHub Actions as the [Pages publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages). This public project uses [standard GitHub-hosted runners](https://docs.github.com/en/billing/concepts/product-billing/github-actions) and fits within [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
+
+## Reading and attribution
+
+The explanations, examples, diagrams, models and exercises were written for this project. These sources provide background and conventions.
+
+- Kevin M. Lynch and Frank C. Park, [Modern Robotics](https://modernrobotics.northwestern.edu/nu-gm-book-resource/), chapters 2–6 and 8, on configuration spaces, rigid motions, kinematics and dynamics.
+- Harry Asada, [Introduction to Robotics](https://ocw.mit.edu/courses/2-12-introduction-to-robotics-fall-2005/pages/lecture-notes/), MIT OpenCourseWare, on manipulator design, differential kinematics and force analysis.
+- Russ Tedrake, [Underactuated Robotics, Chapter 3](https://underactuated.mit.edu/acrobot.html), for two-link mechanics. The angle origin and actuation differ from this lab.
+- VEX Education, [Robot Configurations](https://education.vex.com/stemlabs/workcellv1/stemlab/manual-movements/robot-configurations), for industrial examples.
+- J. Denavit and R. S. Hartenberg, [A Kinematic Notation for Lower-Pair Mechanisms Based on Matrices](https://doi.org/10.1115/1.4011045), 1955, for the frame convention.
+
+## Roadmap and license
+
+Future modules can add spatial 3-DOF and 6-DOF arms, trajectory generation, feedback control, and end-effector lessons on grippers, welding, painting and other tools. They are outside this release.
+
+[MIT License](LICENSE). Dependencies retain their respective licenses.

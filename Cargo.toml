@@ -1,0 +1,29 @@
+[package]
+name = "manipulator-lab"
+version = "1.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+glam = "=0.30.9"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.106"
+js-sys = "=0.3.83"
+web-sys = { version = "=0.3.83", features = [
+  "Document","Element","Event","EventTarget","HtmlElement","HtmlCanvasElement",
+  "HtmlInputElement","HtmlSelectElement","Window","Storage","DomRect","Node",
+  "PointerEvent","MouseEvent","WheelEvent","KeyboardEvent","Location","History",
+  "WebGl2RenderingContext","WebGlShader","WebGlProgram","WebGlUniformLocation",
+  "WebGlBuffer","Performance","console","ResizeObserver"
+] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
