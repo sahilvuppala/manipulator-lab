@@ -454,6 +454,10 @@ impl Browser {
         if l.mode == 1 {
             l.solve()
         }
+        if l.mode < 2 {
+            l.motion.v = V::ZERO;
+            l.desired = V::ZERO;
+        }
         l.start = l.motion;
     }
     fn menu(&self, b: bool) {
@@ -749,7 +753,12 @@ impl Browser {
                     );
                 }
                 if l.arm.payload > 0. {
-                    scene.ball(tip, 0.055 * (l.arm.payload as f32).cbrt(), MINT)
+                    scene.ball(tip, 0.055 * (l.arm.payload as f32).cbrt(), MINT);
+                    scene.arrow(
+                        tip,
+                        -P::Y * (l.arm.payload * l.arm.gravity * 0.011) as f32,
+                        0xffce5e,
+                    )
                 }
             }
             if l.show[3] {

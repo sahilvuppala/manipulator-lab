@@ -142,6 +142,11 @@ impl Lab {
         self.samples.push_back(self.sample());
     }
     pub fn tick(&mut self, steps: usize) {
+        if self.mode == 1 && (self.arm.fk(self.motion.q) - self.target).length() > 1e-8 {
+            self.solve();
+            self.run = false;
+            return;
+        }
         if self.samples.is_empty() {
             self.start = self.motion;
             self.push()
@@ -150,7 +155,7 @@ impl Lab {
         for _ in 0..steps {
             let time = self.t + DT;
             // Outside dynamics the play button traces a smooth prescribed oscillation.
-            let next = if self.mode != 3 {
+            let next = if self.mode < 2 {
                 let amp = (self.arm.hi - self.start.q)
                     .min(self.start.q - self.arm.lo)
                     .min(V::new(0.42, 0.65))
@@ -229,6 +234,9 @@ impl Lab {
             if i == 31 {
                 self.drive = true
             }
+        }
+        if self.mode == 2 {
+            self.motion.v = V::new(0.5, -0.3);
         }
         self.target = self.arm.fk(self.motion.q);
         self.branch = (self.motion.q.y > 0.) as usize;

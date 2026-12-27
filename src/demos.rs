@@ -157,6 +157,8 @@ pub fn scene(s: &mut Scene, i: usize, l: &Lab) {
             s.tube(pivot - Z * 0.5, pivot + Z * 0.5, 0.044, AMBER);
             s.block(rail, P::splat(0.18), id, AMBER);
             s.block(pivot, P::splat(0.16), id, BLUE);
+            s.label(rail, "Y slide", AMBER, 35, -36);
+            s.label(rail + X * 1.54, "X rail", W, 18, -33);
         }
         10 => {
             s.tube(O, pivot, 0.11, D);
@@ -189,6 +191,11 @@ pub fn scene(s: &mut Scene, i: usize, l: &Lab) {
             tip = if i == 11 { end } else { end - Y * c };
             s.tube(end, tip, 0.045, BLUE);
             s.label(elbow, "Elbow", AMBER, 36, -18);
+            s.label((pivot + elbow) * 0.5, "L₁", W, -31, -18);
+            s.label((elbow + end) * 0.5, "L₂", W, 24, 29);
+            if i == 12 {
+                s.label(end, "Slide", BLUE, 36, -24)
+            }
         }
         13 => {
             tip = P::new(a, b, c);
@@ -204,6 +211,10 @@ pub fn scene(s: &mut Scene, i: usize, l: &Lab) {
                 s.ball(h, 0.08, BLUE);
                 s.tube(h, elbow, 0.05, W);
                 s.ball(elbow, 0.068, AMBER);
+                if k == 0 {
+                    s.label(elbow, "Elbow", AMBER, 41, -25);
+                    s.label((elbow + foot) * 0.5, "Rod pair", GRAY_BLUE, 45, 18);
+                }
                 for d in [-0.046, 0.046] {
                     s.tube(elbow + z * d, foot + z * d, 0.016, GRAY_BLUE)
                 }
@@ -214,10 +225,20 @@ pub fn scene(s: &mut Scene, i: usize, l: &Lab) {
     if !matches!(i, 7 | 13) {
         s.pedestal(base, 1.)
     }
+    if i == 9 || i == 10 {
+        s.label((pivot + tip) * 0.5, "Radial slide", AMBER, 38, -39);
+    }
     s.ball(tip, 0.065, MINT);
     s.label(
         pivot,
-        if i == 13 { "Base" } else { "Joint" },
+        match i {
+            8 => "X slide",
+            9 => "Column",
+            10 => "Pivot",
+            11 | 12 => "Shoulder",
+            13 => "Base",
+            _ => "Joint",
+        },
         BLUE,
         -48,
         -28,
