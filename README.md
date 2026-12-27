@@ -66,7 +66,13 @@ The app uses [glam](https://docs.rs/glam/0.30.9/glam/) for vector and matrix ope
 
 ## Deployment
 
-The [Pages workflow](.github/workflows/pages.yml) runs on pushes to main and manual dispatch. It tests the Rust code, verifies the wasm-bindgen archive checksum, builds the release and publishes only `dist/`. Relative asset paths and hash-based routes support the repository subpath. For a fork choose GitHub Actions as the [Pages publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages). This public project uses [standard GitHub-hosted runners](https://docs.github.com/en/billing/concepts/product-billing/github-actions) and fits within [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
+The [managed GitHub Pages workflow](https://github.com/sahilvuppala/manipulator-lab/actions/runs/52158729866) publishes the root of `gh-pages` whenever a new static release is pushed. Only the four files from `dist/` belong on that branch. Relative asset paths and hash-based navigation keep the site under the repository subpath.
+
+Run `./scripts/release.ps1` to test and build without publishing. From a clean checkout with a configured Git identity, an existing `gh-pages` branch and push access to origin, `./scripts/release.ps1 -Publish` also updates that branch. The script uses a separate Git index and a fast-forward push.
+
+The [source-build workflow template](ci/pages.yml) is provided for installations that want to rebuild on every push to `main`. Activating it requires workflow write access. Place it at `.github/workflows/pages.yml` and select GitHub Actions as the [Pages publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages). It runs the Rust tests, verifies the wasm-bindgen archive checksum, builds the optimized WASM bundle and publishes the static site. The current release uses the managed branch workflow.
+
+This public project uses [standard GitHub-hosted runners](https://docs.github.com/en/billing/concepts/product-billing/github-actions) and fits within [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
 
 ## Reading and attribution
 

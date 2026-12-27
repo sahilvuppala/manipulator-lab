@@ -1,5 +1,13 @@
 # Validation guide
 
+## Published V1 check
+
+The release built from `f0ef68a` was checked on [GitHub Pages](https://sahilvuppala.github.io/manipulator-lab/) in a clean headless Chrome 159 profile after [deployment 2](https://github.com/sahilvuppala/manipulator-lab/actions/runs/52158729866). The HTML, SVG icon, generated bindings and WASM all returned HTTP 200 with correct media types and byte-for-byte matches to the local build. The WASM was 271,308 bytes. The four assets totalled 304,748 bytes before transport compression.
+
+The automated browser run exercised the four lab modes, 32 lesson routes, seven revision views, all 12 numerical answers, saved and cleared progress, target dragging, camera movement, narrow layout, emulated touch navigation and unavailable WebGL. Mobile emulation used a 390 × 844 viewport. Physical mobile devices and other browser engines have not been tested.
+
+## Native checks
+
 Run `cargo test --locked` to exercise the same engine compiled into the browser. All model calculations use SI units.
 
 | Check | Expected result |
