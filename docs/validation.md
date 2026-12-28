@@ -2,6 +2,8 @@
 
 ## V1.2 release checks
 
+[Pages deployment 5](https://github.com/sahilvuppala/manipulator-lab/actions/runs/52334002748) published [snapshot 2b4dbae](https://github.com/sahilvuppala/manipulator-lab/commit/2b4dbae) from [source 68be5ad](https://github.com/sahilvuppala/manipulator-lab/commit/68be5ad). The [live course](https://sahilvuppala.github.io/manipulator-lab/#completion) returned HTTP 200 with the expected media types and byte-for-byte matches for the root HTML, icon, versioned JS and WASM. The four assets totalled 383,109 bytes including 336,759 bytes of WASM. The existing browser regressions and the completion checks below passed again on Pages. The downloaded PDF and Chrome print output each contained one A4 landscape page.
+
 The V1.1 baseline passed all 20 Rust tests. V1.2 passed `cargo fmt --check`, native Clippy with all targets, WASM Clippy (both with warnings denied), and `./scripts/release.ps1`. All 24 tests passed, including the 14 analytical checks. The new tests cover every possible score, each of the 32 required bits, draft and result round trips, malformed data, retakes, stable completion dates and Unicode name handling.
 
 Chrome 159.0.8154.113 on Windows ran the existing simulator, textbook, revision, touch and WebGL fallback regression checks locally. The overflow scan covered four modes, their result tabs, all 32 lessons and seven revision routes at 320, 390, 768, 820, 1024 and 1440 CSS px. Preloaded V1 progress and bookmarks remained readable.
