@@ -1,6 +1,6 @@
 [package]
 name = "manipulator-lab"
-version = "1.1.0"
+version = "1.2.0"
 edition = "2021"
 publish = false
 
@@ -18,7 +18,8 @@ web-sys = { version = "=0.3.83", features = [
   "HtmlInputElement","HtmlSelectElement","Window","Storage","DomRect","Node",
   "PointerEvent","MouseEvent","WheelEvent","KeyboardEvent","Location","History",
   "WebGl2RenderingContext","WebGlShader","WebGlProgram","WebGlUniformLocation",
-  "WebGlBuffer","Performance","console","ResizeObserver"
+  "WebGlBuffer","Performance","console","ResizeObserver",
+  "CanvasRenderingContext2d","Blob","BlobPropertyBag","Url","HtmlAnchorElement"
 ] }
 
 [profile.release]

@@ -6,6 +6,9 @@ pub enum Page {
     Lab(usize),
     Learn(usize),
     Review(usize),
+    Completion,
+    Assessment,
+    Certificate,
 }
 pub const MODES: [&str; 4] = [
     "Forward kinematics",

@@ -43,25 +43,37 @@ pub fn nav(page: Page, done: u64, saved: u64) -> String {
         ("book", "Textbook"),
         ("cube", "Simulation lab"),
         ("cap", "Revision"),
+        ("check", "Progress"),
     ]
     .iter()
     .enumerate()
     {
         s += &button(
-            ["learn0", "lab0", "review0"][i],
+            ["learn0", "lab0", "review0", "completion"][i],
             ico,
             t,
             active(
                 i == match page {
                     Page::Lab(_) => 1,
                     Page::Learn(_) => 0,
-                    _ => 2,
+                    Page::Review(_) => 2,
+                    _ => 3,
                 },
             ),
         )
     }
     let mut side = String::new();
     match page {
+        Page::Completion | Page::Assessment | Page::Certificate => {
+            side += "<h5>Course</h5>";
+            for (route, id, ico, title) in [
+                (Page::Completion, "completion", "plot", "Course Completion"),
+                (Page::Assessment, "assessment", "check", "Final assessment"),
+                (Page::Certificate, "certificate", "cap", "Certificate"),
+            ] {
+                side += &button(id, ico, title, active(page == route));
+            }
+        }
         Page::Lab(m) => {
             side += "<h5>Lab mode</h5>";
             for (i, t) in MODES.iter().enumerate() {

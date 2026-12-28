@@ -231,3 +231,49 @@ h1:focus{outline:none}
   .number input{width:8ch}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}}
+
+/* Course completion and final assessment */
+main:has(.overview,.personal)>*{max-width:1090px}
+main:has(.question)>*{max-width:840px}
+.overview .row{margin:0;font-size:16px}
+.overview .blue{font-size:24px}
+.overview progress{display:block;width:100%;margin:14px 0;height:16px;accent-color:var(--primary)}
+.milestones,.unfinished{display:grid;grid-template-columns:1fr 1fr;column-gap:var(--gap)}
+.milestones .article{display:flex;align-items:flex-start;flex-direction:column;gap:6px}
+.milestones button{margin-top:auto}
+.unfinished{margin-top:12px}
+.unfinished a{display:flex;align-items:center;gap:12px;padding:11px 4px;border-top:1px solid var(--edge);text-decoration:none}
+.unfinished a:hover{text-decoration:underline}
+.question fieldset{padding:0;border:0;margin:0;min-width:0;display:grid;gap:8px}
+.question legend,.question h3{padding:0;margin:6px 0 16px;font-size:17px;font-weight:600}
+.question label{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #394963;border-radius:8px;cursor:pointer;line-height:1.5}
+.question label:hover,.question label:has(:checked){background:#192c48;border-color:#70a6ff}
+.question input{flex:none;width:17px;height:17px;margin:0;accent-color:var(--primary)}
+.personal label{font-size:16px;font-weight:600;display:block;margin-top:22px}
+.personal input{display:block;width:min(100%,480px);background:#0c121a;border:1px solid #53647c;border-radius:7px;padding:10px;font-size:16px}
+.personal button:disabled{opacity:.55;cursor:default}
+#cert-error,#preview-status:not(:empty),#missing:not(:empty){margin-top:12px}
+#storage-warning:not(:empty){position:fixed;bottom:0;width:100%;background:#50331b;color:white;padding:6px;text-align:center;z-index:7}
+#paper{position:static;width:100%;height:auto;margin-top:20px;cursor:auto;touch-action:auto;scroll-margin-top:12px}
+#paper:not([hidden]){display:block}
+@media(min-width:801px) and (max-width:1100px){
+  nav{gap:10px;left:56%}
+  nav button{font-size:13px;gap:6px}
+}
+@media(min-width:801px) and (max-width:940px){
+  nav .icon{display:none}
+  nav{gap:5px;left:57%}
+  .brand{font-size:16px}
+}
+@media(max-width:650px){
+  .milestones,.unfinished{grid-template-columns:1fr}
+  nav .icon{display:none}
+}
+@media(max-width:360px){nav button{padding-inline:2px;font-size:11.5px}}
+@media print{
+  @page{size:A4 landscape;margin:0}
+  body:has(#paper:not([hidden])){background:white}
+  body:has(#paper:not([hidden])) :is(header,aside,#storage-warning,main>*:not(#paper)){display:none}
+  body:has(#paper:not([hidden])) main{margin:0;padding:0;max-width:none;line-height:0}
+  #paper:not([hidden]){margin:0;max-width:none;width:100%;height:99vh;object-fit:contain}
+}

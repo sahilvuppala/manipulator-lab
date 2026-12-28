@@ -1,10 +1,18 @@
-# Manipulator Lab V1.1
+# Manipulator Lab V1.2
 
 [Open the interactive lab](https://sahilvuppala.github.io/manipulator-lab/) · [Start the textbook](https://sahilvuppala.github.io/manipulator-lab/#learn0) · [Practise numericals](https://sahilvuppala.github.io/manipulator-lab/#review6)
 
-A browser-based robotics textbook and two-link manipulator lab. Explore a pose, predict what a joint will do, and compare the prediction with the live mathematics. The app runs locally in Rust compiled to WebAssembly. It needs no account, server-side computation or external assets.
+**Robotic Manipulators: Kinematics and Dynamics** is an independent interactive robotics course with 32 lessons, a textbook and a 3D two-link manipulator lab. Explore a pose, predict what a joint will do, and compare the prediction with the live mathematics. The app runs locally in Rust compiled to WebAssembly. It needs no account, server-side computation or external assets.
 
-[V1.1 release notes](CHANGELOG.md) cover the responsive layout, camera controls, feedback and playback fixes. V1 links, lesson numbers, progress and bookmarks still work. No migration is needed.
+[V1.2 release notes](CHANGELOG.md) cover completion, the final assessment and certificates. V1 and V1.1 links, lesson numbers, progress and bookmarks still work without migration.
+
+## Completing the course
+
+1. Open **[Progress](https://sahilvuppala.github.io/manipulator-lab/#completion)** to see your lesson count and follow links to unfinished lessons. Answer each lesson check correctly to earn its check mark.
+2. Take the **[final assessment](https://sahilvuppala.github.io/manipulator-lab/#assessment)** at any time. Ten conceptual and ten numerical questions cover fundamentals, links, joints, architectures, FK, IK, standard DH, Jacobians, singularities and dynamics. Each question is worth five points. Pass with at least 16 of 20 correct (80%). Return to unfinished answers, review explanations after submitting and retake without penalty. Only the best score counts. The assessment does not mark lessons complete.
+3. Once you have **32 of 32 lessons and a passing score**, open the **[certificate](https://sahilvuppala.github.io/manipulator-lab/#certificate)**. Enter your name, preview it and choose **Download PDF** or **Print**. The date is the first day both requirements were met, according to your device. A higher score updates the certificate without changing that date.
+
+Manipulator Lab independently issues this non-accredited certificate based on browser-local completion data. There is no university endorsement, proctoring or external verification. The name is used only for rendering in the current view. The app never stores it or sends it to a server. No email is requested. The browser draws the certificate with local fonts and embeds it as an image in a one-page A4 landscape PDF. Check the preview for font support before saving.
 
 ![The 2R arm, joint controls and live results](docs/lab.png)
 
@@ -27,7 +35,7 @@ In inverse kinematics, choose **Front** for a straight-on XY view. Drag the gree
 
 Use **Menu** on small screens to change modes or lessons. Tab through controls, use arrow keys on sliders and press Enter to commit a number or check an exercise. Escape closes expanded views, menus and dialogs. Reduced motion disables button transitions. Simulation playback starts only on request.
 
-The textbook has 32 lessons with experiments, mathematical explanations, worked examples and instant-feedback checks. Correct answers mark a lesson complete. Revision includes comparison tables, definitions, formula sheets, 32 viva questions, 12 numerical exercises and bookmarks. Completion and bookmarks use two origin-local browser storage keys prefixed with `manipulator-lab.v1.`. Reset them from Revision. Storage restrictions or clearing site data can prevent persistence.
+The textbook has experiments, mathematical explanations, worked examples and instant-feedback checks. Revision includes comparison tables, definitions, formula sheets, 32 viva questions, 12 numerical exercises and bookmarks. The existing `manipulator-lab.v1.done` and `manipulator-lab.v1.saved` keys hold lesson and bookmark bits. A separate `manipulator-lab.v1.final.v1` key holds the current attempt, submission state, best score and completion date. Records stay in this browser profile on this origin. **Revision → Reset progress** clears all three records and locks the certificate again. Clearing site data also removes progress. Restricted storage can prevent persistence.
 
 ![A closed-chain Delta illustration in the textbook](docs/delta.png)
 
@@ -69,10 +77,13 @@ Serve that directory using a static file server, for example `python -m http.ser
 | `src/scene.rs`, `src/demos.rs` | Procedural meshes, transforms, camera and conceptual mechanisms |
 | `src/render.rs` | WebGL 2 adapter, vertex and fragment shaders |
 | `src/lessons.rs` | Lesson definitions, checks, revision, exercises and references |
+| `src/assessment.rs`, `src/course.rs` | Final questions, scoring, local record format, eligibility and progress views |
+| `src/certificate.rs` | Canvas artwork, print preview source and local PDF download |
 | `src/ui.rs`, `src/icons.rs`, `src/style.css` | Rust-generated controls, tables, plots and static styling |
 | `src/browser.rs` | Rust event handling, routing, storage, animation timing and picking |
 | `index.html` | Minimal module bootstrap and loading error state |
 | `tests/analytical.rs` | Independent numerical and analytical assertions |
+| `tests/completion.cjs` | Development-only Chrome regression checks for the course and PDF |
 
 The app uses [glam](https://docs.rs/glam/0.30.9/glam/) for vector and matrix operations and [web-sys](https://docs.rs/web-sys/latest/web_sys/struct.WebGl2RenderingContext.html) for browser access. Rust creates the UI and generates the 3D geometry, SVG plots and icons. The GPU executes the embedded shaders. Browser JavaScript consists of the module loader and generated wasm-bindgen bindings. No JavaScript application framework, remote font, tracker, database or paid service is needed.
 

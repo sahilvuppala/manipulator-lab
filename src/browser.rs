@@ -1,3 +1,7 @@
+use crate::{
+    assessment::{self, Assessment, LESSON_MASK},
+    certificate, course,
+};
 use crate::{demos, icons::icon, lab::*, lessons::*, render::Render, scene::*, ui::*};
 use glam::{DVec2 as V, Mat4, Vec2, Vec3 as P};
 use std::{cell::RefCell, fmt::Write};
@@ -36,23 +40,48 @@ fn pressed(action: &str, name: &str, value: bool) {
         let _ = btn.set_attribute(name, if value { "true" } else { "false" });
     }
 }
-fn save(k: &str, v: u64) {
-    if let Ok(Some(s)) = win().local_storage() {
-        let _ = s.set_item(&format!("manipulator-lab.v1.{k}"), &v.to_string());
-    }
-}
-fn load(k: &str) -> u64 {
-    win()
+fn save(k: &str, v: impl ToString) {
+    if win()
         .local_storage()
         .ok()
         .flatten()
         .and_then(|s| {
-            s.get_item(&format!("manipulator-lab.v1.{k}"))
+            s.set_item(&format!("manipulator-lab.v1.{k}"), &v.to_string())
                 .ok()
-                .flatten()
         })
-        .and_then(|s| s.parse().ok())
+        .is_none()
+    {
+        html(
+            "storage-warning",
+            "Browser storage is unavailable. Changes may be lost on reload.",
+        );
+    }
+}
+fn stored(k: &str) -> Option<String> {
+    win().local_storage().ok().flatten().and_then(|s| {
+        s.get_item(&format!("manipulator-lab.v1.{k}"))
+            .ok()
+            .flatten()
+    })
+}
+fn load(k: &str) -> u64 {
+    stored(k)
+        .and_then(|s| s.parse::<u64>().ok())
         .unwrap_or_default()
+        & LESSON_MASK
+}
+fn show_preview(visible: bool) {
+    let _ = el("paper").toggle_attribute_with_force("hidden", !visible);
+    for action in ["download", "print"] {
+        if let Ok(Some(btn)) = doc().query_selector(&format!("[data-act={action}]")) {
+            let _ = btn.toggle_attribute_with_force("disabled", !visible);
+        }
+    }
+    html(
+        "preview-status",
+        if visible { "Preview ready below." } else { "" },
+    );
+    html("cert-error", "");
 }
 fn selected(id: &str, i: i32) {
     if let Some(e) = find(id) {
@@ -62,7 +91,13 @@ fn selected(id: &str, i: i32) {
 fn route() -> Page {
     let hash = win().location().hash().unwrap_or_default();
     let h = hash.trim_start_matches('#');
-    if let Some(i) = idx(h, "learn", LESSONS.len()) {
+    if h == "completion" {
+        Page::Completion
+    } else if h == "assessment" {
+        Page::Assessment
+    } else if h == "certificate" {
+        Page::Certificate
+    } else if let Some(i) = idx(h, "learn", LESSONS.len()) {
         Page::Learn(i)
     } else if let Some(i) = idx(h, "review", REVIEWS.len()) {
         Page::Review(i)
@@ -87,6 +122,7 @@ struct Browser {
     grab_offset: Vec2,
     saved: u64,
     done: u64,
+    exam: Assessment,
     quiz: usize,
     last: f64,
     acc: f64,
@@ -96,6 +132,7 @@ struct Browser {
 }
 thread_local! {static APP:RefCell<Browser>=RefCell::new(Browser{
  page:route(),l:Lab::default(),c:Camera::default(),renderer:None,canvas:None,tab:0,matrix:Mat4::IDENTITY,
+ exam:stored("final.v1").and_then(|s|Assessment::decode(&s)).unwrap_or_default(),
  radius:1.,drag:None,second:None,grab_offset:Vec2::ZERO,saved:load("saved"),done:load("done"),quiz:0,last:0.,acc:0.,redraw:true,pending:false,expanded:false
 });}
 fn with(f: impl FnOnce(&mut Browser)) {
@@ -122,12 +159,17 @@ pub fn start() {
         web_sys::console::error_1(&p.to_string().into())
     }));
     doc().body().unwrap().set_inner_html(&format!(
-        "<style>{}</style><div id='root'></div><dialog id='popup' aria-labelledby='dialog-title'></dialog>",
+        "<style>{}</style><div id='root'></div><div id='storage-warning' role='status'></div><dialog id='popup' aria-labelledby='dialog-title'></dialog>",
         include_str!("style.css")
     ));
     let frame = Closure::<dyn FnMut(f64)>::new(|now| with(|a| a.frame(now)));
     FRAME.with(|f| *f.borrow_mut() = Some(frame));
-    with(|a| a.mount());
+    with(|a| {
+        if a.exam.eligible(a.done) && a.exam.date.is_empty() {
+            a.save_exam();
+        }
+        a.mount()
+    });
     on(&win(), "hashchange", |_| {
         with(|a| {
             a.page = route();
@@ -172,6 +214,35 @@ pub fn start() {
             let Some(n) = t.dyn_ref::<Input>() else {
                 return;
             };
+            if n.id() == "learner" {
+                if kind == "input" {
+                    show_preview(false);
+                }
+                return;
+            }
+            if n.type_() == "radio" {
+                if kind == "change" && n.checked() {
+                    if let (Some(i), Ok(choice)) = (
+                        idx(&n.name(), "final", assessment::COUNT),
+                        n.value().parse(),
+                    ) {
+                        with(|a| {
+                            a.exam.choose(i, choice);
+                            a.save_exam();
+                            html(
+                                "answered",
+                                &format!(
+                                    "{} of {} answered",
+                                    course::answered(&a.exam),
+                                    assessment::COUNT
+                                ),
+                            );
+                            html("missing", "");
+                        });
+                    }
+                }
+                return;
+            }
             let range = n.type_() == "range";
             if range && kind == "change" {
                 return;
@@ -249,6 +320,9 @@ pub fn start() {
                 if e.id() == "canvas" {
                     with(|a| a.camera_key(&k));
                 } else if k.key() == "Enter" {
+                    if e.id() == "learner" {
+                        with(|a| a.click("preview"));
+                    }
                     if let Some(i) = idx(&e.id(), "answer", PRACTICE.len()) {
                         with(|a| a.click(&format!("check{i}")));
                     }
@@ -266,6 +340,55 @@ fn schedule() {
     })
 }
 impl Browser {
+    fn save_exam(&mut self) {
+        if self.exam.eligible(self.done) && self.exam.date.is_empty() {
+            let d = js_sys::Date::new_0();
+            self.exam.record_completion(
+                self.done,
+                format!(
+                    "{:04}-{:02}-{:02}",
+                    d.get_full_year(),
+                    d.get_month() + 1,
+                    d.get_date()
+                ),
+            );
+        }
+        save("final.v1", self.exam.encode());
+    }
+
+    fn certificate_action(&self, k: &str) {
+        if self.page != Page::Certificate || !self.exam.eligible(self.done) {
+            return;
+        }
+        let paper = el("paper").unchecked_into::<web_sys::HtmlCanvasElement>();
+        if k == "preview" {
+            show_preview(false);
+            let raw = el("learner").unchecked_into::<Input>().value();
+            let Some(name) = assessment::learner_name(&raw) else {
+                html("cert-error","Enter a name with at least one letter and up to 60 characters. Omit email addresses and angle brackets.");
+                focus("#learner");
+                return;
+            };
+            if certificate::draw(&paper, &name, &self.exam.date, self.exam.best.unwrap()).is_ok() {
+                show_preview(true);
+                paper.scroll_into_view();
+            } else {
+                html(
+                    "cert-error",
+                    "Preview unavailable. Enable 2D canvas in your browser and try again.",
+                );
+            }
+        } else if !paper.has_attribute("hidden") {
+            if k == "print" {
+                let _ = win().print();
+            } else if certificate::download(&paper).is_err() {
+                html(
+                    "cert-error",
+                    "Download unavailable. Choose Print and save as PDF.",
+                );
+            }
+        }
+    }
     fn lesson(&self) -> Option<usize> {
         if let Page::Learn(i) = self.page {
             Some(i)
@@ -296,6 +419,9 @@ impl Browser {
                 s += &lesson_end(i, self.done);
             }
             Page::Review(i) => s += &revision(i, self.saved, self.done, self.quiz),
+            Page::Completion => s += &course::completion(self.done, &self.exam),
+            Page::Assessment => s += &course::assessment(self.done, &self.exam),
+            Page::Certificate => s += &course::certificate(self.done, &self.exam),
         }
         s += "</main>";
         popup().close();
@@ -682,7 +808,9 @@ impl Browser {
             html(&format!("response{i}"), &reply);
             return;
         }
-        if ["lab", "review", "learn"].iter().any(|p| k.starts_with(p)) {
+        if matches!(k, "completion" | "assessment" | "certificate")
+            || ["lab", "review", "learn"].iter().any(|p| k.starts_with(p))
+        {
             self.go(k);
             return;
         }
@@ -715,6 +843,9 @@ impl Browser {
             if ok {
                 self.done |= 1 << ix;
                 save("done", self.done);
+                if self.exam.eligible(self.done) && self.exam.date.is_empty() {
+                    self.save_exam();
+                }
                 if let Ok(Some(mark)) =
                     doc().query_selector(&format!("aside [data-act=learn{ix}] .num"))
                 {
@@ -732,10 +863,15 @@ impl Browser {
                     ),
                 );
             }
+            let next = if ok && self.done == LESSON_MASK {
+                " All lessons complete. <a href='#completion'>View Course Completion</a>"
+            } else {
+                ""
+            };
             html(
                 "feedback",
                 &format!(
-                    "<p class='{}'>{} {}</p>",
+                    "<p class='{}'>{} {}{next}</p>",
                     if ok { "mint" } else { "gold" },
                     if ok { "Correct." } else { "Try again." },
                     LESSONS[ix].why
@@ -744,7 +880,36 @@ impl Browser {
             return;
         }
         match k {
+            "submit" if self.page == Page::Assessment => {
+                if let Err(i) = self.exam.submit() {
+                    html(
+                        "missing",
+                        &format!("Answer question {} before submitting.", i + 1),
+                    );
+                    focus(&format!("[name=final{i}]"));
+                    return;
+                }
+                self.save_exam();
+                self.mount();
+                focus("h1");
+                return;
+            }
+            "retake" if self.page == Page::Assessment => {
+                self.exam.retake();
+                self.save_exam();
+                self.mount();
+                focus("h1");
+                return;
+            }
+            "preview" | "download" | "print" => {
+                self.certificate_action(k);
+                return;
+            }
             "resume" => {
+                if self.done == LESSON_MASK {
+                    self.go("completion");
+                    return;
+                }
                 self.go(&format!(
                     "learn{}",
                     (0..LESSONS.len())
@@ -788,6 +953,8 @@ impl Browser {
             "confirmed" => {
                 self.saved = 0;
                 self.done = 0;
+                self.exam = Assessment::default();
+                self.save_exam();
                 save("saved", 0);
                 save("done", 0);
                 self.mount();

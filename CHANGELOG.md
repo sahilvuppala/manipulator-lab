@@ -1,5 +1,14 @@
 # Changelog
 
+## V1.2 · 1.2.0
+
+- Added Course Completion under Progress with a bar, completed and remaining counts, and links to unfinished lessons. The course still has 32 lessons.
+- Added a separate 20-question final assessment with saved drafts, answer explanations and unlimited retakes. A best score of at least 80% passes.
+- Completing all lessons and passing the final unlocks a personalized certificate. Preview, download a PDF or print in the browser. The name stays out of storage. Certificates are independently issued, non-accredited and based on browser-local data.
+- Preserved V1.1 lesson and bookmark keys, simulator behaviour, WebGL fallback and the four-file GitHub Pages deployment. Reset progress now also clears the assessment and completion date.
+
+See the [validation guide](docs/validation.md) for coverage and limitations.
+
 ## V1.1 · 1.1.0
 
 - Narrow screens now stack tables with column labels, wrap result buttons and resize matrices, plots and controls. The parameter panel scrolls with the page on phones.

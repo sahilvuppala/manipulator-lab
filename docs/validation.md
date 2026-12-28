@@ -1,5 +1,35 @@
 # Validation guide
 
+## V1.2 release checks
+
+The V1.1 baseline passed all 20 Rust tests. V1.2 passed `cargo fmt --check`, native Clippy with all targets, WASM Clippy (both with warnings denied), and `./scripts/release.ps1`. All 24 tests passed, including the 14 analytical checks. The new tests cover every possible score, each of the 32 required bits, draft and result round trips, malformed data, retakes, stable completion dates and Unicode name handling.
+
+Chrome 159.0.8154.113 on Windows ran the existing simulator, textbook, revision, touch and WebGL fallback regression checks locally. The overflow scan covered four modes, their result tabs, all 32 lessons and seven revision routes at 320, 390, 768, 820, 1024 and 1440 CSS px. Preloaded V1 progress and bookmarks remained readable.
+
+### Reproduce the V1.2 browser checks
+
+Build and serve `dist/` as described in the README. With Chrome installed and Playwright available to Node, run the following from the repository root. The test creates a disposable profile. No test dependencies are shipped.
+
+```sh
+node tests/completion.cjs http://127.0.0.1:8080/
+node tests/completion.cjs https://sahilvuppala.github.io/manipulator-lab/
+pdfinfo target/certificate.pdf
+pdfinfo target/print.pdf
+pdftoppm -singlefile -scale-to 1200 -png target/certificate.pdf target/download
+pdftoppm -singlefile -scale-to 1200 -png target/print.pdf target/print
+```
+
+| Check | Observed locally |
+| --- | --- |
+| Progress | Fresh profile showed 32 unfinished links. A V1.1 record with 31 completed left only the missing lesson. Its link opened the bookmarked lesson. |
+| Final | A draft survived reload. Missing answers blocked submission and focused the first gap. 15/20 failed and 16/20 passed. A subsequent 0/20 preserved 80%. Explanations appeared for all 20 questions. |
+| Certificate | Direct navigation stayed locked with only one requirement met. Both orders unlocked, including a 100% retake. Reset removed eligibility. |
+| Privacy | Blank, markup, email-like and overlong entries were rejected. A 60-character name rendered. Editing invalidated the preview. A spaced Unicode name normalized correctly, stayed out of storage and disappeared on reload. Preview, download and print issued no network requests. |
+| Layout | Completion, questions, review and certificate had no detected horizontal overflow or header overlap at 320, 390, 768, 801, 820, 940, 1024, 1101 and 1440 CSS px. |
+| PDF | Poppler rendered the download and Chrome print output as single landscape A4 pages. Inspect both for the border, arm, course and learner names, date, best score, version, URL and independent, non-accredited, browser-local notice. |
+
+The PDF contains a high-resolution image. Font coverage depends on the device. The preview has a text alternative. Physical printers, mobile hardware, other browser engines and assistive technology were not tested. The browser-local record is editable and supplies no proof of identity or external verification.
+
 ## V1.1 release checks
 
 [GitHub Pages deployment 4](https://github.com/sahilvuppala/manipulator-lab/actions/runs/52327102926) published [static snapshot 0f0b82b](https://github.com/sahilvuppala/manipulator-lab/commit/0f0b82b) built from [source 2d715ba](https://github.com/sahilvuppala/manipulator-lab/commit/2d715ba). The [public lab](https://sahilvuppala.github.io/manipulator-lab/) returned HTTP 200 for HTML, versioned JS, versioned WASM and the SVG icon. All four media types were correct and each response matched its local release file byte for byte. The Chrome checks below passed both locally and on Pages.
