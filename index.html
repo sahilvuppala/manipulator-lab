@@ -4,15 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0c1017">
+<meta name="application-name" content="Manipulator Lab 1.1">
 <title>Manipulator Lab · Robotics in motion</title>
 <link rel="icon" href="./arm.svg">
 <style>body{margin:0;background:#0c1017;color:#e3e9f2;font:16px system-ui}#boot{display:grid;place-items:center;min-height:90vh;text-align:center}</style>
 </head><body>
 <div id="boot" role="status">Loading Manipulator Lab…<noscript>Enable JavaScript to load the Rust WebAssembly module.</noscript></div>
 <script type="module">
-import init from "./manipulator_lab.js";
-init().catch(error => {
- document.getElementById("boot").textContent="Unable to load Manipulator Lab. Use a current browser with WebAssembly enabled and reload. " + error;
+import("./manipulator_lab.js?v=1.1").then(({default: init}) =>
+ init({module_or_path: "./manipulator_lab_bg.wasm?v=1.1"})
+).catch(error => {
+ (document.getElementById("boot") || document.body).textContent="Unable to load Manipulator Lab. Use a current browser with WebAssembly enabled and reload. " + error;
 });
 </script>
 </body></html>
