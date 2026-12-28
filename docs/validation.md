@@ -1,5 +1,30 @@
 # Validation guide
 
+## V1.1 release checks
+
+Before editing, the live V1 site was inspected at 1440, 768 and 320 CSS pixels. At 320 px the result tabs needed 310 px inside a 216 px row. The original 15 Rust tests passed.
+
+The local V1.1 release build passed `cargo fmt --check`, native and WASM Clippy with warnings denied, and `./scripts/release.ps1`. All 20 Rust tests passed (6 unit and 14 analytical). The four generated assets totalled 322,749 bytes, including 285,159 bytes of WASM.
+
+Headless Chrome 159.0.8154.113 on Windows used a disposable profile and the repository subpath. The checks used browser automation outside the shipped app.
+
+| Coverage | Result |
+| --- | --- |
+| Layout | Checked the four lab modes and their result tabs, 32 lessons and seven revision routes at 320, 390, 768, 820, 1024 and 1440 CSS px. No horizontal overflow was detected in the document or measured UI panels. Inspected narrow matrices, torque rows, plots and warnings visually. |
+| Interaction | Passed mouse orbit, pan, zoom, reset, expansion, IK dragging, an off-centre touch drag, two-finger zoom and pan, keyboard camera controls, slider focus, invalid values, Escape and dialog focus return. |
+| Simulation | Passed FK and DH readouts, IK branches and limits, singularity and reach warnings, gravity balance, step, play, rewind, plots and signed torque bars. |
+| Learning | Visited every lesson, changed mechanism and DH controls, checked quiz feedback and all 12 numerical answers, and exercised viva, bookmarks, reload and reset. A profile seeded with V1 completion and bookmark values displayed the expected counts and saved lesson. |
+| Rendering | No further animation frames were requested over a 350 ms idle interval. Reduced motion removed button transitions. With WebGL disabled, readings, IK warnings, stepping and numerical exercises still worked. |
+
+Phone and tablet coverage used emulated viewports and touch input. No physical mobile devices, Safari/WebKit, Firefox, assistive technology or hardware performance benchmarks were tested. The overflow scan covers the tested states and sizes, not every possible input or browser font.
+
+### Additional checks to repeat
+
+1. In IK with default links, enter (1, 1) m, select elbow up, set the elbow maximum to 0° and select elbow down. Step must leave time at 0.00 s with the limit warning. Switch back and step to 0.02 s (rounded).
+2. In Front view, press 9 px right of the crosshair centre and drag 24 px left and 10 px down. Check that the crosshair moves by the same displacement. Pinch while moving the midpoint and confirm the target coordinates stay fixed.
+3. Enter 999° for the shoulder. Confirm restoration and inline feedback, then enter 0°, Tab to the slider and press Right. Check 0.1°. Fold the plots, step and reopen them. Check that the newest sample appears.
+4. In a clean browser after deployment, compare HTTP status, media types and bytes of all four Pages assets with `dist/`. Repeat the browser sequence below against the deployed URL.
+
 ## Published V1 check
 
 The release built from `f0ef68a` was checked on [GitHub Pages](https://sahilvuppala.github.io/manipulator-lab/) in a clean headless Chrome 159 profile after [deployment 2](https://github.com/sahilvuppala/manipulator-lab/actions/runs/52158729866). The HTML, SVG icon, generated bindings and WASM all returned HTTP 200 with correct media types and byte-for-byte matches to the local build. The WASM was 271,308 bytes. The four assets totalled 304,748 bytes before transport compression.
@@ -18,6 +43,9 @@ Run `cargo test --locked` to exercise the same engine compiled into the browser.
 | Horizontal uniform rods of 1 m, 1 kg each | Holding torques (19.62, 4.905) N·m at g = 9.81 m/s² |
 | Same rods with 2 kg payload | Holding torques (58.86, 24.525) N·m |
 | Joint rates (2, 3) rad/s with h = 0.5 kg·m² | Velocity terms (−10.5, 2) N·m |
+| Links 0.75 and 1.25 m at (0.5, 0) m | Both solutions fold, with Jacobian columns (0, 0.5) and (0, 1.25) |
+| Point payload m at the tip | Added mass matrix m JᵀJ and holding torque Jᵀ(0, mg) |
+| Excessive drive from rest on unit rods | Speed guard rejects the step |
 
 The suite checks the FK and IK round trip and a centred finite difference of the Jacobian on a 61 × 61 grid. The independent force and moment recursion is compared with the mass-matrix equation on a 41 × 41 grid. The free-swing test bounds energy error by 10⁻⁶ J over 24,000 integration steps for the specified initial state. This is a regression test for one trajectory, not a universal error bound.
 

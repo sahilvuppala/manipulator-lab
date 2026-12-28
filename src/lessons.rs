@@ -183,7 +183,7 @@ pub fn revision(i: usize, saved: u64, done: u64, question: usize) -> String {
             for (j, l) in LESSONS.iter().enumerate().take(end).skip(start) {
                 write!(
                     s,
-                    "<tr><td>{}</td><td>{}</td><td>{}</td></tr>",
+                    "<tr><td data-label='Demo'>{}</td><td data-label='Geometry / DOF'>{}</td><td data-label='Motion and use'>{}</td></tr>",
                     button(&format!("learn{j}"), "", l.title, "link"),
                     l.math_title,
                     l.concept
@@ -228,10 +228,10 @@ pub fn revision(i: usize, saved: u64, done: u64, question: usize) -> String {
     s
 }
 pub fn guide() -> String {
-    format!("<section class='dialog card' role='dialog' aria-label='Getting started'><div class='row'><h2>Getting started</h2>{}</div><p>Move the blue shoulder and orange elbow sliders. Type a number for precision. The green point is the tool. Angles in the controls use degrees. Equations and rates use radians.</p><p>Drag the model to orbit, Shift-drag or right-drag to pan and scroll to zoom. Use the view menu for a straight-on projection. In inverse kinematics, drag the green crosshair or Alt-drag anywhere on the canvas.</p><p>Play traces a joint sweep in forward and inverse kinematics. The Jacobian lab uses your rates. Dynamics uses the selected torque or acceleration. One step advances 1/60 s. Rewind restores the starting state.</p><p>Answer a question correctly to complete a lesson. Progress and bookmarks stay in this browser.</p><div class='actions'>{}{}</div></section>",small("close","close","Close"),button("learn0","book","Open textbook","primary"),button("close","","Explore lab","outline"))
+    format!("<section class='dialog card'><div class='row'><h2 id='dialog-title'>Getting started</h2>{}</div><p>Move the blue shoulder and orange elbow sliders. Type a number for precision. The green point is the tool. Angles in the controls use degrees. Equations and rates use radians.</p><p>Drag the model to orbit, Shift-drag or right-drag to pan and scroll to zoom. Pinch to zoom or slide two fingers to pan. With the canvas focused, use arrows to orbit, Shift + arrows to pan, + or − to zoom and Home to reset. In inverse kinematics, drag the green crosshair or Alt-drag anywhere on the canvas.</p><p>Play traces a joint sweep in forward and inverse kinematics. The Jacobian lab uses your rates. Dynamics uses the selected torque or acceleration. One step advances 1/60 s. Rewind restores the starting state.</p><p>Answer a question correctly to complete a lesson. Progress and bookmarks stay in this browser.</p><div class='actions'>{}{}</div></section>",small("close","close","Close"),button("learn0","book","Open textbook","primary"),button("close","","Explore lab","outline"))
 }
 pub fn confirm_clear() -> String {
-    format!("<section class='dialog card' role='dialog'><h2>Clear local learning data?</h2><p>This clears all lesson completions and bookmarks on this browser.</p><div class='actions'>{}{}</div></section>",button("close","","Cancel","outline"),button("confirmed","reset","Clear progress and bookmarks","primary"))
+    format!("<section class='dialog card'><h2 id='dialog-title'>Clear local learning data?</h2><p>This clears all lesson completions and bookmarks on this browser.</p><div class='actions'>{}{}</div></section>",button("close","","Cancel","outline"),button("confirmed","reset","Clear progress and bookmarks","primary"))
 }
 /// Lesson index, prompt, expected units, unrounded result, working.
 pub const PRACTICE:&[(usize,&str,&str,f64,&str)]=&[

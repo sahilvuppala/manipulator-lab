@@ -1,8 +1,10 @@
-# Manipulator Lab
+# Manipulator Lab V1.1
 
 [Open the interactive lab](https://sahilvuppala.github.io/manipulator-lab/) · [Start the textbook](https://sahilvuppala.github.io/manipulator-lab/#learn0) · [Practise numericals](https://sahilvuppala.github.io/manipulator-lab/#review6)
 
 A browser-based robotics textbook and two-link manipulator lab. Explore a pose, predict what a joint will do, and compare the prediction with the live mathematics. The app runs locally in Rust compiled to WebAssembly. It needs no account, server-side computation or external assets.
+
+[V1.1 release notes](CHANGELOG.md) cover the responsive layout, camera controls, feedback and playback fixes. V1 links, lesson numbers, progress and bookmarks still work. No migration is needed.
 
 ![The 2R arm, joint controls and live results](docs/lab.png)
 
@@ -13,7 +15,17 @@ A browser-based robotics textbook and two-link manipulator lab. Explore a pose, 
 3. In **Jacobian**, set the elbow angle to 0°. The position Jacobian loses rank. The two column arrows become parallel.
 4. In **Dynamics**, choose **Apply τ**, then **Balance gravity at rest**. Press play. Add payload without rebalancing and step again. Inspect the time histories in **Motion plots** and the signed bars in **Torque terms**.
 
-Drag to orbit, Shift-drag or right-drag to pan, and scroll to zoom. Touch users can drag the model or IK crosshair and use the view selector and zoom buttons. Choose **Front** for a straight-on XY view. Alt-drag anywhere in the viewport to move the IK target. The fit button restores the camera. Escape closes expanded views and dialogs.
+## Controls
+
+| Input | Orbit | Pan | Zoom | Reset view |
+| --- | --- | --- | --- | --- |
+| Mouse | Drag | Shift-drag or right-drag | Scroll | Fit button |
+| Touch | One finger | Slide two fingers | Pinch or use + / − | Fit button |
+| Keyboard with canvas focused | Arrow keys | Shift + arrows | + / − | Home |
+
+In inverse kinematics, choose **Front** for a straight-on XY view. Drag the green crosshair, Alt-drag anywhere in the viewport or enter X and Y directly. If the point is outside the workspace, compare its radius with the displayed reach interval. Joint limits can still exclude either solution inside that interval.
+
+Use **Menu** on small screens to change modes or lessons. Tab through controls, use arrow keys on sliders and press Enter to commit a number or check an exercise. Escape closes expanded views, menus and dialogs. Reduced motion disables button transitions. Simulation playback starts only on request.
 
 The textbook has 32 lessons with experiments, mathematical explanations, worked examples and instant-feedback checks. Correct answers mark a lesson complete. Revision includes comparison tables, definitions, formula sheets, 32 viva questions, 12 numerical exercises and bookmarks. Completion and bookmarks use two origin-local browser storage keys prefixed with `manipulator-lab.v1.`. Reset them from Revision. Storage restrictions or clearing site data can prevent persistence.
 
@@ -66,7 +78,7 @@ The app uses [glam](https://docs.rs/glam/0.30.9/glam/) for vector and matrix ope
 
 ## Deployment
 
-The [managed GitHub Pages workflow](https://github.com/sahilvuppala/manipulator-lab/actions/runs/52158729866) publishes the root of `gh-pages` whenever a new static release is pushed. Only the four files from `dist/` belong on that branch. Relative asset paths and hash-based navigation keep the site under the repository subpath.
+The [managed GitHub Pages workflow](https://github.com/sahilvuppala/manipulator-lab/actions) publishes the root of `gh-pages` whenever a new static release is pushed. Only the four files from `dist/` belong on that branch. Relative asset paths and hash-based navigation keep the site under the repository subpath. When changing the WASM build, update both asset version queries in `index.html` together so returning browsers load matching bindings and binary.
 
 Run `./scripts/release.ps1` to test and build without publishing. From a clean checkout with a configured Git identity, an existing `gh-pages` branch and push access to origin, `./scripts/release.ps1 -Publish` also updates that branch. The script uses a separate Git index and a fast-forward push.
 

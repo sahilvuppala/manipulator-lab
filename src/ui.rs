@@ -8,7 +8,21 @@ pub fn button(id: &str, ico: &str, text: &str, class: &str) -> String {
     } else {
         icon(ico)
     };
-    format!("<button data-act='{id}' class='{class}'>{i}{text}</button>")
+    let state = if id.starts_with("tab")
+        || id.starts_with("branch")
+        || matches!(id, "required" | "drive")
+    {
+        if class == "active" {
+            " aria-pressed='true'"
+        } else {
+            " aria-pressed='false'"
+        }
+    } else if class == "active" {
+        " aria-current='page'"
+    } else {
+        ""
+    };
+    format!("<button data-act='{id}' class='{class}'{state}>{i}{text}</button>")
 }
 pub fn small(id: &str, ico: &str, title: &str) -> String {
     format!(
@@ -106,16 +120,15 @@ pub fn viewport(play: bool) -> String {
     } else {
         String::new()
     };
-    format!("<div class='stage card'><div id='viewport'><canvas id='canvas' aria-label='Interactive 3D robot. Drag to orbit and scroll to zoom.'></canvas><div id='overlay'></div>
+    format!("<div class='stage card'><div id='viewport'><canvas id='canvas' tabindex='0' aria-label='Interactive 3D robot. Arrow keys orbit, Shift and arrows pan, plus and minus zoom, Home resets.'></canvas><div id='overlay' aria-hidden='true'></div>
  <div class='viewbar'><span>{}<select id='camera' aria-label='Camera view'><option>Perspective</option><option>Front</option><option>Side</option><option>Top</option></select></span>{}</div>
- <div class='zoom'>{}{}{}</div><div id='notice' role='status'></div></div>{playback}</div>",icon("cube"),small("expand","expand","Expand view"),small("plus","plus","Zoom in"),small("minus","minus","Zoom out"),small("fit","fit","Reset camera"))
+ <div class='zoom'>{}{}{}</div></div><div id='notice' role='status'></div>{playback}</div>",icon("cube"),small("expand","expand","Expand view"),small("plus","plus","Zoom in"),small("minus","minus","Zoom out"),small("fit","fit","Reset camera"))
 }
 pub fn field(
     id: &str,
     label: &str,
     value: f64,
-    lo: f64,
-    hi: f64,
+    (lo, hi): (f64, f64),
     step: f64,
     unit: &str,
     css: &str,
@@ -128,7 +141,7 @@ pub fn field(
     } else {
         3
     };
-    format!("<div class='field {css}'><label for='n{id}'>{label}</label><div class='number'><input id='n{id}' aria-label='{label}' type='number' step='any' min='{lo}' max='{hi}' value='{value:.precision$}'><span>{unit}</span></div><input aria-label='{label} slider' type='range' id='r{id}' min='{lo}' max='{hi}' value='{value}' step='{step}' style='--fill:{fill}%'></div>")
+    format!("<div class='field {css}'><label for='n{id}'>{label}</label><div class='number'><input id='n{id}' aria-label='{label} ({unit})' aria-describedby='error-{id}' type='number' step='any' min='{lo}' max='{hi}' value='{value:.precision$}'><span>{unit}</span></div><input aria-label='{label} slider ({unit})' type='range' id='r{id}' min='{lo}' max='{hi}' value='{value}' step='{step}' style='--fill:{fill}%'><span class='error' id='error-{id}'></span></div>")
 }
 fn pair(prefix: &str, names: [&str; 2], v: V, min: f64, max: f64, step: f64, unit: &str) -> String {
     (0..2)
@@ -137,8 +150,7 @@ fn pair(prefix: &str, names: [&str; 2], v: V, min: f64, max: f64, step: f64, uni
                 &format!("{prefix}{i}"),
                 names[i],
                 v[i],
-                min,
-                max,
+                (min, max),
                 step,
                 unit,
                 if i == 0 { "" } else { "orange" },
@@ -154,7 +166,7 @@ pub fn controls(l: &Lab, lesson: Option<usize>) -> String {
         return crate::demos::controls(i, l.demo);
     }
     if m == 1 {
-        s+="<h4>Target position</h4><p class='sub'>Drag the target in the XY plane or enter coordinates.</p>";
+        s+="<h4>Target position</h4><p class='sub'>Drag the green target or enter coordinates. Choose Front for precise placement.</p>";
         s += &pair("p", ["Target x", "Target y"], l.target, -4., 4., 0.01, "m");
         s += "<div id='branches'></div>";
     } else {
@@ -164,8 +176,7 @@ pub fn controls(l: &Lab, lesson: Option<usize>) -> String {
                 &format!("q{i}"),
                 ["Shoulder θ₁", "Elbow θ₂"][i],
                 l.motion.q[i].to_degrees(),
-                a.lo[i].to_degrees(),
-                a.hi[i].to_degrees(),
+                (a.lo[i].to_degrees(), a.hi[i].to_degrees()),
                 0.1,
                 "°",
                 if i == 0 { "joint" } else { "joint orange" },
@@ -216,8 +227,7 @@ pub fn controls(l: &Lab, lesson: Option<usize>) -> String {
                 &format!("c{i}"),
                 ["CoM 1", "CoM 2"][i],
                 a.com[i],
-                0.,
-                a.l[i],
+                (0., a.l[i]),
                 0.01,
                 "m",
                 "",
@@ -232,8 +242,8 @@ pub fn controls(l: &Lab, lesson: Option<usize>) -> String {
             0.001,
             "kg·m²",
         );
-        s += &field("load", "Payload", a.payload, 0., 8., 0.01, "kg", "");
-        s += &field("g", "Gravity", a.gravity, 0., 20., 0.01, "m/s²", "");
+        s += &field("load", "Payload", a.payload, (0., 8.), 0.01, "kg", "");
+        s += &field("g", "Gravity", a.gravity, (0., 20.), 0.01, "m/s²", "");
     }
     if m == 2 {
         s += "<h4>Joint rates</h4>";
@@ -276,8 +286,7 @@ pub fn controls(l: &Lab, lesson: Option<usize>) -> String {
             &format!("lo{i}"),
             ["Min θ₁", "Min θ₂"][i],
             a.lo[i].to_degrees(),
-            -180.,
-            179.,
+            (-180., 179.),
             1.,
             "°",
             "",
@@ -286,8 +295,7 @@ pub fn controls(l: &Lab, lesson: Option<usize>) -> String {
             &format!("hi{i}"),
             ["Max θ₁", "Max θ₂"][i],
             a.hi[i].to_degrees(),
-            -179.,
-            180.,
+            (-179., 180.),
             1.,
             "°",
             "",
@@ -343,7 +351,7 @@ pub fn dh_table(l: &Lab) -> String {
     for i in 0..2 {
         write!(
             s,
-            "<tr><td>{}</td><td>{:.2}</td><td>{:.2}</td><td>{:.2}</td><td>{:.2}</td></tr>",
+            "<tr><td data-label='Link'>{}</td><td data-label='θ (°)'>{:.2}</td><td data-label='d (m)'>{:.2}</td><td data-label='a (m)'>{:.2}</td><td data-label='α (°)'>{:.2}</td></tr>",
             i + 1,
             l.motion.q[i].to_degrees(),
             l.dh_d[i],
@@ -440,7 +448,7 @@ pub fn terms(l: &Lab) -> String {
     for j in 0..2 {
         write!(
             s,
-            "<tr><th>J{}</th><td>{:.3}</td><td>{:.3}</td><td>{:.3}</td><td>{:.3}</td></tr>",
+            "<tr><th data-label='N·m'>J{}</th><td data-label='M q̈'>{:.3}</td><td data-label='C q̇'>{:.3}</td><td data-label='G'>{:.3}</td><td data-label='Total τ'>{:.3}</td></tr>",
             j + 1,
             d[4][j],
             d[5][j],
@@ -463,11 +471,16 @@ fn graph(l: &Lab, name: &str, series: &[(usize, usize)], cols: &[&str]) -> Strin
         * 1.1;
     let start = l.samples.front().map_or(0., |s| s.time);
     let span = (l.t - start).max(0.5);
-    let mut s=format!("<div class='graph'><b>{name}</b><svg viewBox='0 0 320 120' role='img' aria-label='{name}'><path d='M46 8V106M46 57H318M46 9H318M46 105H318' stroke='#374559' fill='none'/><text x='0' y='13'>{peak:.2}</text><text y='106'>−{peak:.2}</text><text x='40' y='119'>{start:.1}s</text><text x='270' y='119'>{:.1}s</text>",start+span);
+    let scale = if peak >= 1000. {
+        format!("{peak:.1e}")
+    } else {
+        format!("{peak:.2}")
+    };
+    let mut s=format!("<div class='graph'><b>{name}</b><svg viewBox='0 0 320 120' role='img' aria-label='{name}'><path d='M68 8V106M68 57H318M68 9H318M68 105H318' stroke='#374559' fill='none'/><text x='0' y='13'>{scale}</text><text y='106'>−{scale}</text><text x='66' y='119'>{start:.1}s</text><text x='318' text-anchor='end' y='119'>{:.1}s</text>",start+span);
     for (i, &(a, b)) in series.iter().enumerate() {
         let pos = |p: &Sample| {
             (
-                46. + (p.time - start) * 270. / span,
+                68. + (p.time - start) * 248. / span,
                 57. - 48. * p.values[a][b] / peak,
             )
         };
@@ -477,7 +490,7 @@ fn graph(l: &Lab, name: &str, series: &[(usize, usize)], cols: &[&str]) -> Strin
             cols[i]
         )
         .unwrap();
-        for p in &l.samples {
+        for p in l.samples.iter().take_while(|s| s.time < current.time) {
             let (x, y) = pos(p);
             write!(s, "{x:.1},{y:.1} ").unwrap()
         }

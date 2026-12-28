@@ -181,6 +181,47 @@ fn independent_newton_euler_matches_mass_matrix() {
     }
 }
 #[test]
+fn longer_distal_link_points_back_at_inner_boundary() {
+    let a = Arm {
+        l: V::new(0.75, 1.25),
+        ..pair()
+    };
+    let Ik::Pair(solutions) = a.ik(V::X * 0.5) else {
+        panic!()
+    };
+    for s in solutions {
+        close(s.q.abs(), V::splat(PI));
+        close(a.fk(s.q), V::X * 0.5);
+        close(a.jac(s.q).x_axis, V::Y * 0.5);
+        close(a.jac(s.q).y_axis, V::Y * 1.25);
+    }
+}
+#[test]
+fn payload_matches_jacobian_force_and_inertia() {
+    let a = pair();
+    let loaded = Arm { payload: 2., ..a };
+    let s = Motion {
+        q: V::new(-R, R),
+        v: V::ZERO,
+    };
+    let j = a.jac(s.q);
+    let delta = loaded.terms(s).mass - a.terms(s).mass;
+    let expected = loaded.payload * j.transpose() * j;
+    close(delta.x_axis, expected.x_axis);
+    close(delta.y_axis, expected.y_axis);
+    close(
+        loaded.terms(s).gravity - a.terms(s).gravity,
+        j.transpose() * (V::Y * loaded.payload * a.gravity),
+    );
+}
+#[test]
+fn excessive_drive_stops_the_step() {
+    assert!(pair()
+        .step(Motion::default(), V::Y * 1e5)
+        .unwrap_err()
+        .contains("Speed"));
+}
+#[test]
 fn folded_neighbourhood() {
     for eps in [1e-4, 1e-8, 1e-10] {
         let p = V::new(eps, -eps);

@@ -23,6 +23,19 @@ fn html(id: &str, s: &str) {
         e.set_inner_html(s)
     }
 }
+fn focus(selector: &str) {
+    if let Ok(Some(e)) = doc().query_selector(selector) {
+        let _ = e.unchecked_into::<web_sys::HtmlElement>().focus();
+    }
+}
+fn popup() -> web_sys::HtmlDialogElement {
+    el("popup").unchecked_into()
+}
+fn pressed(action: &str, name: &str, value: bool) {
+    if let Ok(Some(btn)) = doc().query_selector(&format!("[data-act={action}]")) {
+        let _ = btn.set_attribute(name, if value { "true" } else { "false" });
+    }
+}
 fn save(k: &str, v: u64) {
     if let Ok(Some(s)) = win().local_storage() {
         let _ = s.set_item(&format!("manipulator-lab.v1.{k}"), &v.to_string());
@@ -70,22 +83,29 @@ struct Browser {
     matrix: Mat4,
     radius: f32,
     drag: Option<(i32, Vec2, u8)>,
+    second: Option<(i32, Vec2)>,
+    grab_offset: Vec2,
     saved: u64,
     done: u64,
     quiz: usize,
     last: f64,
     acc: f64,
     redraw: bool,
+    pending: bool,
     expanded: bool,
 }
 thread_local! {static APP:RefCell<Browser>=RefCell::new(Browser{
  page:route(),l:Lab::default(),c:Camera::default(),renderer:None,canvas:None,tab:0,matrix:Mat4::IDENTITY,
- radius:1.,drag:None,saved:load("saved"),done:load("done"),quiz:0,last:0.,acc:0.,redraw:true,expanded:false
+ radius:1.,drag:None,second:None,grab_offset:Vec2::ZERO,saved:load("saved"),done:load("done"),quiz:0,last:0.,acc:0.,redraw:true,pending:false,expanded:false
 });}
 fn with(f: impl FnOnce(&mut Browser)) {
     APP.with(|a| {
         if let Ok(mut a) = a.try_borrow_mut() {
-            f(&mut a)
+            f(&mut a);
+            if !a.pending && (a.redraw || a.l.run) {
+                a.pending = true;
+                schedule();
+            }
         }
     })
 }
@@ -102,17 +122,27 @@ pub fn start() {
         web_sys::console::error_1(&p.to_string().into())
     }));
     doc().body().unwrap().set_inner_html(&format!(
-        "<style>{}</style><div id='root'></div><div id='popup'></div>",
+        "<style>{}</style><div id='root'></div><dialog id='popup' aria-labelledby='dialog-title'></dialog>",
         include_str!("style.css")
     ));
+    let frame = Closure::<dyn FnMut(f64)>::new(|now| with(|a| a.frame(now)));
+    FRAME.with(|f| *f.borrow_mut() = Some(frame));
     with(|a| a.mount());
     on(&win(), "hashchange", |_| {
         with(|a| {
             a.page = route();
-            a.mount()
+            a.mount();
+            focus("h1");
         })
     });
-    on(&win(), "resize", |_| with(|a| a.redraw = true));
+    on(&win(), "resize", |_| {
+        with(|a| {
+            if doc().document_element().unwrap().client_width() > 1020 {
+                a.menu(false);
+            }
+            a.redraw = true;
+        })
+    });
     on(&doc(), "click", |e| {
         let Some(target) = e.target().and_then(|e| e.dyn_into::<Element>().ok()) else {
             return;
@@ -144,10 +174,17 @@ pub fn start() {
             };
             let range = n.type_() == "range";
             if range && kind == "change" {
-                with(|a| a.sync());
                 return;
             }
             if !range && kind == "input" {
+                if n.id().starts_with('n') {
+                    with(|a| {
+                        if a.l.run {
+                            a.l.run = false;
+                            a.update_play();
+                        }
+                    });
+                }
                 return;
             }
             let value = n.value_as_number();
@@ -159,10 +196,10 @@ pub fn start() {
                 return;
             }
             with(|a| {
-                if value.is_finite()
+                let valid = value.is_finite()
                     && value >= n.min().parse().unwrap_or(-999.)
-                    && value <= n.max().parse().unwrap_or(999.)
-                {
+                    && value <= n.max().parse().unwrap_or(999.);
+                let accepted = if valid {
                     a.change(&id[1..], value)
                 } else {
                     a.l.status = format!(
@@ -171,34 +208,57 @@ pub fn start() {
                         n.max()
                     );
                     a.l.run = false;
+                    false
+                };
+                a.refresh();
+                if !accepted {
+                    if let Some(msg) = find(&format!("error-{}", &id[1..])) {
+                        msg.set_text_content(Some(&a.l.status));
+                    }
                 }
-                if !range {
-                    a.sync()
-                }
-                a.refresh()
             })
         })
     }
-    for typ in ["pointermove", "pointerup", "pointercancel"] {
+    for typ in [
+        "pointermove",
+        "pointerup",
+        "pointercancel",
+        "lostpointercapture",
+    ] {
         on(&doc(), typ, move |e| {
             with(|a| a.pointer(e.unchecked_into(), typ))
         })
     }
     on(&doc(), "keydown", |e| {
         let k = e.unchecked_into::<web_sys::KeyboardEvent>();
+        if popup().open() {
+            return;
+        }
         if k.key() == "Escape" {
             with(|a| {
-                html("popup", "");
-                a.expand(false);
-                a.menu(false)
+                if a.expanded {
+                    a.expand(false);
+                    focus("[data-act=expand]");
+                } else if doc().body().unwrap().class_name() == "open" {
+                    a.menu(false);
+                    focus("[data-act=menu]");
+                }
             })
+        } else if !k.ctrl_key() && !k.meta_key() && !k.alt_key() {
+            if let Some(e) = doc().active_element() {
+                if e.id() == "canvas" {
+                    with(|a| a.camera_key(&k));
+                } else if k.key() == "Enter" {
+                    if let Some(i) = idx(&e.id(), "answer", PRACTICE.len()) {
+                        with(|a| a.click(&format!("check{i}")));
+                    }
+                }
+            }
         }
     });
-    let frame = Closure::<dyn FnMut(f64)>::new(|now| with(|a| a.frame(now)));
-    FRAME.with(|f| *f.borrow_mut() = Some(frame));
-    schedule()
 }
-thread_local! {static FRAME:RefCell<Option<Closure<dyn FnMut(f64)>>>=const{RefCell::new(None)};}
+type FrameCallback = Closure<dyn FnMut(f64)>;
+thread_local! {static FRAME: RefCell<Option<FrameCallback>> = const { RefCell::new(None) };}
 fn schedule() {
     FRAME.with(|f| {
         let _ =
@@ -217,6 +277,7 @@ impl Browser {
         self.l.enter(self.page);
         self.tab = 0;
         self.drag = None;
+        self.second = None;
         self.c = Camera::default();
         self.expanded = false;
         self.acc = 0.;
@@ -237,8 +298,14 @@ impl Browser {
             Page::Review(i) => s += &revision(i, self.saved, self.done, self.quiz),
         }
         s += "</main>";
+        popup().close();
         html("root", &s);
-        html("popup", "");
+        if let Ok(Some(e)) = doc().query_selector("h1") {
+            let _ = e.set_attribute("tabindex", "-1");
+        }
+        pressed("menu", "aria-expanded", false);
+        pressed("fold", "aria-expanded", true);
+        pressed("expand", "aria-pressed", false);
         win().scroll_to_with_x_and_y(0., 0.);
         if let Ok(Some(item)) = doc().query_selector("aside .active") {
             let y = item.unchecked_into::<web_sys::HtmlElement>().offset_top();
@@ -265,6 +332,9 @@ impl Browser {
             });
             on(&canvas, "contextmenu", |e| e.prevent_default());
             on(&canvas, "wheel", |e| {
+                if e.unchecked_ref::<WheelEvent>().ctrl_key() {
+                    return;
+                }
                 e.prevent_default();
                 let w: WheelEvent = e.unchecked_into();
                 with(|a| a.zoom((-w.delta_y() as f32 * 0.001).exp()))
@@ -274,7 +344,9 @@ impl Browser {
                 with(|a| {
                     a.renderer = None;
                     a.l.run = false;
-                    a.refresh()
+                    if find("canvas").is_some() {
+                        a.refresh()
+                    }
                 })
             });
             on(&canvas, "webglcontextrestored", |_| {
@@ -319,43 +391,71 @@ impl Browser {
         html("switches", &switches(&self.l));
         html("tabs", &tabs(self.l.mode, self.tab));
     }
+    fn update_play(&self) {
+        if let Ok(Some(btn)) = doc().query_selector("[data-act=play]") {
+            let running = self.l.run;
+            let name = if running { "Pause" } else { "Play" };
+            if btn.get_attribute("title").as_deref() != Some(name) {
+                btn.set_inner_html(&icon(if running { "pause" } else { "play" }));
+                let _ = btn.set_attribute("title", name);
+                let _ = btn.set_attribute("aria-label", name);
+            }
+        }
+    }
     fn refresh(&mut self) {
         let l = &self.l;
-        if find("results").is_some() {
+        if find("results").is_some_and(|e| !e.has_attribute("hidden")) {
             html("results", &data(l, self.tab))
         }
         if let Some(i) = self.lesson() {
             html("live", &live(i, l))
         }
         if l.mode == 1 {
-            html("branches", &branches(l))
-        }
-        html("clock", &format!("{:.2} s", l.t));
-        if let Ok(Some(btn)) = doc().query_selector("[data-act=play]") {
-            let name = if l.run { "Pause" } else { "Play" };
-            if btn.get_attribute("title").as_deref() != Some(name) {
-                btn.set_inner_html(&icon(if l.run { "pause" } else { "play" }));
-                let _ = btn.set_attribute("title", name);
-                let _ = btn.set_attribute("aria-label", name);
+            let active = doc()
+                .active_element()
+                .and_then(|e| e.get_attribute("data-act"));
+            html("branches", &branches(l));
+            if let Some(id) = active.filter(|s| s.starts_with("branch")) {
+                focus(&format!("[data-act={id}]"));
             }
         }
-        if self.renderer.is_none() {
-            html("notice","3D requires WebGL 2. Enable graphics acceleration in a current browser and reload. The numerical tools remain available.")
-        } else if !l.status.is_empty() {
-            html("notice", &l.status)
-        } else if self.lesson().is_none_or(|i| i >= 18) && l.motion.q.y.sin().abs() < 0.04 {
-            html(
-                "notice",
-                if l.motion.q.y.sin().abs() < 1e-7 {
-                    "Singular pose · det J = 0"
-                } else {
-                    "Near singularity · small |det J|"
-                },
-            )
+        html("clock", &format!("{:.2} s", l.t));
+        self.update_play();
+        let status = if !l.status.is_empty() {
+            &l.status
+        } else if self.lesson().is_none_or(|i| i == 0 || i >= 18) && l.motion.q.y.sin().abs() < 0.04
+        {
+            if l.motion.q.y.sin().abs() < 1e-7 {
+                "Singular pose · det J = 0"
+            } else {
+                "Near singularity · small |det J|"
+            }
         } else {
-            html("notice", "")
+            ""
+        };
+        let fallback = if self.renderer.is_none() {
+            "3D requires WebGL 2. Numerical controls remain available. "
+        } else {
+            ""
+        };
+        let notice = el("notice");
+        let message = format!("{fallback}{status}");
+        if notice.text_content().as_deref() != Some(&message) {
+            notice.set_text_content(Some(&message));
         }
-        self.update_values();
+        if let Ok(Some(error)) = doc().query_selector(".error:not(:empty)") {
+            error.set_text_content(None);
+        }
+        if l.run {
+            // During playback only angles, rates and the IK target can change.
+            for i in 0..2 {
+                self.update(&format!("q{i}"), l.motion.q[i].to_degrees());
+                self.update(&format!("v{i}"), l.motion.v[i]);
+                self.update(&format!("p{i}"), l.target[i]);
+            }
+        } else {
+            self.update_values();
+        }
         self.redraw = true;
     }
     fn update_values(&self) {
@@ -391,14 +491,30 @@ impl Browser {
         let Some(n) = find(&format!("n{id}")) else {
             return;
         };
-        if doc().active_element().as_ref() != Some(&n) {
-            n.unchecked_into::<Input>().set_value(
-                &format!("{:.3}", v)
-                    .trim_end_matches('0')
-                    .trim_end_matches('.'),
-            );
-        }
         let r = el(&format!("r{id}")).unchecked_into::<Input>();
+        let input = n.unchecked_ref::<Input>();
+        let arm = self.l.arm;
+        let i = usize::from(id.ends_with('1'));
+        let bounds = match id {
+            "q0" | "q1" => Some((arm.lo[i].to_degrees(), arm.hi[i].to_degrees())),
+            "c0" | "c1" => Some((0., arm.l[i])),
+            _ => None,
+        };
+        if let Some((lo, hi)) = bounds {
+            for field in [input, &r] {
+                if field.min() != lo.to_string() {
+                    field.set_min(&lo.to_string());
+                }
+                if field.max() != hi.to_string() {
+                    field.set_max(&hi.to_string());
+                }
+            }
+        }
+        let display = format!("{v:.3}");
+        let value = display.trim_end_matches('0').trim_end_matches('.');
+        if input.value() != value {
+            input.set_value(value);
+        }
         let min = r.min().parse::<f64>().unwrap();
         let max = r.max().parse::<f64>().unwrap();
         r.set_value_as_number(v);
@@ -407,10 +523,9 @@ impl Browser {
             &format!("--fill:{}%", 100. * (v - min) / (max - min)),
         );
     }
-    fn change(&mut self, id: &str, v: f64) {
+    fn change(&mut self, id: &str, v: f64) -> bool {
         let lesson = self.lesson().unwrap_or(0);
         let l = &mut self.l;
-        l.reset_time();
         let a = l.arm;
         let previous = l.motion;
         let i = usize::from(id.ends_with('1'));
@@ -442,38 +557,52 @@ impl Browser {
             _ => (),
         }
         if let Err(e) = l.arm.validate() {
+            l.run = false;
             l.status = e.into();
             l.arm = a;
             l.motion = previous;
-            return;
+            return false;
         }
+        l.reset_time();
         if !l.arm.permits(l.motion.q) {
             l.motion.q = l.motion.q.clamp(l.arm.lo, l.arm.hi);
             l.status = "Pose moved to the new joint limit.".into()
         }
         if l.mode == 1 {
-            l.solve()
+            l.solve();
         }
         if l.mode < 2 {
             l.motion.v = V::ZERO;
             l.desired = V::ZERO;
         }
         l.start = l.motion;
+        true
     }
     fn menu(&self, b: bool) {
         doc()
             .body()
             .unwrap()
-            .set_class_name(if b { "open" } else { "" })
+            .set_class_name(if b { "open" } else { "" });
+        pressed("menu", "aria-expanded", b);
+        if let Ok(Some(main)) = doc().query_selector("main") {
+            let _ = main.toggle_attribute_with_force("inert", b);
+        }
+        if b {
+            focus("aside .active");
+        }
     }
     fn expand(&mut self, b: bool) {
         self.expanded = b;
+        pressed("expand", "aria-pressed", b);
         if let Ok(Some(e)) = doc().query_selector(".stage") {
             e.set_class_name(if b {
                 "stage card expanded"
             } else {
                 "stage card"
             })
+        }
+        if b {
+            focus("#canvas");
         }
         self.redraw = true
     }
@@ -491,9 +620,50 @@ impl Browser {
         self.c.zoom = (self.c.zoom * f).clamp(0.25, 4.);
         self.redraw = true
     }
+    fn orbit(&mut self, diff: Vec2) {
+        self.c.yaw -= diff.x * 0.009;
+        self.c.pitch = (self.c.pitch + diff.y * 0.008).clamp(-1.54, 1.54);
+        self.c.front = false;
+        selected("camera", 0);
+        self.redraw = true;
+    }
+    fn pan(&mut self, diff: Vec2, h: f32) {
+        self.c.pan +=
+            self.c.rotation() * P::new(-diff.x, diff.y, 0.) * (2. * self.radius / self.c.zoom / h);
+        self.redraw = true;
+    }
+    fn camera_key(&mut self, key: &web_sys::KeyboardEvent) {
+        let dir = match key.key().as_str() {
+            "ArrowLeft" => -Vec2::X,
+            "ArrowRight" => Vec2::X,
+            "ArrowUp" => -Vec2::Y,
+            "ArrowDown" => Vec2::Y,
+            "+" | "=" => {
+                self.zoom(1.2);
+                Vec2::ZERO
+            }
+            "-" => {
+                self.zoom(1. / 1.2);
+                Vec2::ZERO
+            }
+            "Home" => {
+                self.camera(0);
+                Vec2::ZERO
+            }
+            _ => return,
+        };
+        key.prevent_default();
+        if dir != Vec2::ZERO {
+            if key.shift_key() {
+                self.pan(dir * 24., el("canvas").client_height() as f32)
+            } else {
+                self.orbit(dir * 16.)
+            }
+        }
+    }
     fn go(&mut self, id: &str) {
         self.menu(false);
-        html("popup", "");
+        popup().close();
         let _ = win().location().set_hash(id);
     }
     fn click(&mut self, k: &str) {
@@ -518,15 +688,17 @@ impl Browser {
         }
         if let Some(i) = idx(k, "switch", 4) {
             self.l.show[i] ^= true;
-            html("switches", &switches(&self.l));
+            pressed(k, "aria-checked", self.l.show[i]);
             self.redraw = true;
             return;
         }
         if let Some(i) = idx(k, "tab", 5) {
             self.tab = i;
-            self.sync();
+            html("tabs", &tabs(self.l.mode, i));
+            focus(&format!("[data-act={k}]"));
             let _ = el("results").remove_attribute("hidden");
-            self.refresh();
+            pressed("fold", "aria-expanded", true);
+            html("results", &data(&self.l, i));
             return;
         }
         if let Some(i) = idx(k, "branch", 2) {
@@ -543,6 +715,11 @@ impl Browser {
             if ok {
                 self.done |= 1 << ix;
                 save("done", self.done);
+                if let Ok(Some(mark)) =
+                    doc().query_selector(&format!("aside [data-act=learn{ix}] .num"))
+                {
+                    mark.set_text_content(Some("✓"));
+                }
                 html(
                     "progress-count",
                     &format!("{} / {}", self.done.count_ones(), LESSONS.len()),
@@ -581,23 +758,31 @@ impl Browser {
                 return;
             }
             "close" => {
-                html("popup", "");
+                popup().close();
                 return;
             }
             "help" => {
                 html("popup", &guide());
+                let _ = popup().show_modal();
                 return;
             }
             "bookmark" => {
                 if let Some(i) = self.lesson() {
                     self.saved ^= 1 << i;
                     save("saved", self.saved);
-                    html("bookmark", &bookmark(i, self.saved))
+                    html("bookmark", &bookmark(i, self.saved));
+                    let label = format!("Bookmarks ({})", self.saved.count_ones());
+                    if let Ok(Some(b)) = doc().query_selector(".tools [data-act=review5]") {
+                        let _ = b.set_attribute("title", &label);
+                        let _ = b.set_attribute("aria-label", &label);
+                    }
+                    focus("#bookmark button");
                 }
                 return;
             }
             "clear" => {
                 html("popup", &confirm_clear());
+                let _ = popup().show_modal();
                 return;
             }
             "confirmed" => {
@@ -617,9 +802,11 @@ impl Browser {
                 let e = el("results");
                 if e.has_attribute("hidden") {
                     let _ = e.remove_attribute("hidden");
+                    html("results", &data(&self.l, self.tab));
                 } else {
                     let _ = e.set_attribute("hidden", "");
                 }
+                pressed("fold", "aria-expanded", !e.has_attribute("hidden"));
                 return;
             }
             "expand" => {
@@ -628,6 +815,10 @@ impl Browser {
             }
             "fit" => {
                 self.camera(0);
+                if self.l.mode == 1 {
+                    let reach = self.l.arm.l.element_sum();
+                    self.c.zoom = (reach / self.l.target.length()).clamp(0.25, 1.) as f32;
+                }
                 return;
             }
             "plus" => {
@@ -665,20 +856,22 @@ impl Browser {
             "required" | "drive" => {
                 self.l.reset_time();
                 self.l.drive = k == "drive";
-                self.sync()
+                self.sync();
+                focus(&format!("[data-act={k}]"));
             }
             "compensate" => {
                 self.l.motion.v = V::ZERO;
                 self.l.reset_time();
                 self.l.applied = self.l.arm.terms(self.l.motion).gravity;
-                self.sync()
+                self.sync();
+                focus("[data-act=compensate]");
             }
             _ => return,
         }
         self.refresh();
     }
     fn frame(&mut self, now: f64) {
-        schedule();
+        self.pending = false;
         if self.l.run {
             if self.last > 0. {
                 self.acc += ((now - self.last) / 1000.).min(0.1) * self.l.speed
@@ -861,7 +1054,7 @@ impl Browser {
         html("overlay", &s);
     }
     fn pointer(&mut self, e: PointerEvent, ty: &str) {
-        if ty != "pointerdown" && self.drag.is_none() {
+        if self.renderer.is_none() || (ty != "pointerdown" && self.drag.is_none()) {
             return;
         }
         let p = Vec2::new(e.client_x() as f32, e.client_y() as f32);
@@ -869,16 +1062,28 @@ impl Browser {
         let rect = canvas.get_bounding_client_rect();
         let h = rect.height() as f32;
         let w = rect.width() as f32;
-        let point = p - Vec2::new(rect.left() as f32, rect.top() as f32);
+        let mut point = p - Vec2::new(rect.left() as f32, rect.top() as f32);
         if ty == "pointerdown" {
+            if self.second.is_some() {
+                return;
+            }
             let _ = canvas.set_pointer_capture(e.pointer_id());
+            if self.drag.is_some() {
+                self.second = Some((e.pointer_id(), p));
+                return;
+            }
             let hit = self
                 .matrix
                 .project_point3(self.l.target.as_vec2().extend(0.));
             let target = Vec2::new((1. + hit.x) * w / 2., (1. - hit.y) * h / 2.);
             let mode = if e.shift_key() || e.button() != 0 {
                 1
-            } else if self.l.mode == 1 && (point.distance(target) < 40. || e.alt_key()) {
+            } else if self.l.mode == 1 && (point.distance(target) < 32. || e.alt_key()) {
+                self.grab_offset = if e.alt_key() {
+                    Vec2::ZERO
+                } else {
+                    target - point
+                };
                 2
             } else {
                 0
@@ -889,6 +1094,31 @@ impl Browser {
         let Some((id, prev, mode)) = self.drag else {
             return;
         };
+        if let Some((other, pos)) = self.second {
+            let fixed = if e.pointer_id() == id {
+                pos
+            } else if e.pointer_id() == other {
+                prev
+            } else {
+                return;
+            };
+            if ty != "pointermove" {
+                // End both contacts so lifting a finger cannot move the IK target.
+                self.second = None;
+                self.drag = None;
+                return;
+            }
+            let old = if e.pointer_id() == id {
+                self.drag = Some((id, p, mode));
+                prev
+            } else {
+                self.second = Some((other, p));
+                pos
+            };
+            self.pan((p - old) * 0.5, h);
+            self.zoom(p.distance(fixed).max(12.) / old.distance(fixed).max(12.));
+            return;
+        }
         if id != e.pointer_id() {
             return;
         }
@@ -899,19 +1129,16 @@ impl Browser {
         self.drag = Some((id, p, mode));
         let diff = p - prev;
         match mode {
-            1 => {
-                self.c.pan += self.c.rotation()
-                    * P::new(-diff.x, diff.y, 0.)
-                    * (2. * self.radius / self.c.zoom / h)
-            }
+            1 => self.pan(diff, h),
             2 => {
+                point += self.grab_offset;
                 let inv = self.matrix.inverse();
                 let a =
                     inv.project_point3(P::new(point.x * 2. / w - 1., 1. - point.y * 2. / h, -1.));
                 let b =
                     inv.project_point3(P::new(point.x * 2. / w - 1., 1. - point.y * 2. / h, 1.));
                 let d = b - a;
-                if d.z.abs() < 0.5 {
+                if d.z.abs() < d.length() * 0.04 {
                     self.l.status = "Choose Front or Perspective to drag in the XY plane.".into()
                 } else {
                     self.l.reset_time();
@@ -920,15 +1147,11 @@ impl Browser {
                         .as_dvec2()
                         .clamp(V::splat(-4.), V::splat(4.));
                     self.l.solve();
+                    self.l.start = self.l.motion;
                 }
                 self.refresh()
             }
-            _ => {
-                self.c.yaw -= diff.x * 0.009;
-                self.c.pitch = (self.c.pitch + diff.y * 0.008).clamp(-1.54, 1.54);
-                self.c.front = false;
-                selected("camera", 0)
-            }
+            _ => self.orbit(diff),
         }
         self.redraw = true;
     }

@@ -83,13 +83,17 @@ impl Lab {
         let b = dh(q.y, self.dh_d.y, self.arm.l.y, self.twist.y);
         [a, b, a * b]
     }
-    pub fn solve(&mut self) {
+    pub fn solve(&mut self) -> bool {
         self.status.clear();
         match self.arm.ik(self.target) {
             Ik::Outside => {
-                self.status =
-                    "Unreachable target. Move inside the reach annulus. The last pose is held."
-                        .into()
+                self.status = format!(
+                    "Unreachable target. Radius {:.3} m, reach {:.3}–{:.3} m. Holding pose.",
+                    self.target.length(),
+                    (self.arm.l.x - self.arm.l.y).abs(),
+                    self.arm.l.x + self.arm.l.y
+                );
+                return false;
             }
             Ik::Family => {
                 let a = self.arm;
@@ -97,7 +101,8 @@ impl Lab {
                 if a.hi.y == PI || a.lo.y == -PI {
                     self.motion.q.y = if a.hi.y == PI { PI } else { -PI }
                 } else {
-                    self.status = "The folded elbow required here exceeds the joint limits.".into()
+                    self.status = "The folded elbow required here exceeds the joint limits.".into();
+                    return false;
                 }
             }
             Ik::Pair(b) => {
@@ -110,10 +115,12 @@ impl Lab {
                                 .into()
                     }
                 } else {
-                    self.status="Selected solution exceeds a joint limit. Try the other branch or adjust limits. Pose held.".into()
+                    self.status="Selected solution exceeds a joint limit. Try the other branch or adjust limits. Pose held.".into();
+                    return false;
                 }
             }
         }
+        true
     }
     pub fn reset_time(&mut self) {
         self.t = 0.;
@@ -142,10 +149,18 @@ impl Lab {
         self.samples.push_back(self.sample());
     }
     pub fn tick(&mut self, steps: usize) {
-        if self.mode == 1 && (self.arm.fk(self.motion.q) - self.target).length() > 1e-8 {
-            self.solve();
-            self.run = false;
-            return;
+        // The held pose may reach the target on the other, allowed branch.
+        if self.mode == 1 && self.samples.is_empty() {
+            let q = self.motion.q;
+            if !self.solve() {
+                self.run = false;
+                return;
+            }
+            // Preserve the chosen representation at ±π when it already solves IK.
+            let delta = (self.motion.q - q).abs();
+            if delta.min((delta - V::splat(2. * PI)).abs()).max_element() < 1e-10 {
+                self.motion.q = q;
+            }
         }
         if self.samples.is_empty() {
             self.start = self.motion;
@@ -197,7 +212,9 @@ impl Lab {
                 }
             }
         }
-        self.push();
+        if self.samples.back().is_none_or(|s| s.time != self.t) {
+            self.push();
+        }
     }
     pub fn enter(&mut self, page: Page) {
         self.reset_time();
@@ -257,6 +274,31 @@ mod tests {
         l.tick(1200);
         assert!(!l.status.is_empty());
         assert!(l.arm.permits(l.motion.q));
+    }
+    #[test]
+    fn ik_playback_preserves_positive_shoulder_stop() {
+        let mut l = Lab::default();
+        l.motion.q.x = PI;
+        l.enter(Page::Lab(1));
+        l.tick(8);
+        assert_eq!(l.motion.q.x, PI);
+    }
+    #[test]
+    fn blocked_branch_cannot_start_from_other_solution() {
+        let mut l = Lab::default();
+        l.enter(Page::Lab(1));
+        l.arm.hi.y = 0.;
+        let q = l.motion.q;
+        l.branch = 1;
+        assert!(!l.solve());
+        l.run = true;
+        l.tick(8);
+        assert!(!l.run && l.status.contains("limit"));
+        assert_eq!(l.motion.q, q);
+        assert_eq!(l.t, 0.);
+        l.branch = 0;
+        l.tick(8);
+        assert!(l.t > 0.);
     }
     #[test]
     fn target_failure_holds() {
