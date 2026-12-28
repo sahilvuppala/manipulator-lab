@@ -2,6 +2,8 @@
 
 ## V1.1 release checks
 
+[GitHub Pages deployment 4](https://github.com/sahilvuppala/manipulator-lab/actions/runs/52327102926) published [static snapshot 0f0b82b](https://github.com/sahilvuppala/manipulator-lab/commit/0f0b82b) built from [source 2d715ba](https://github.com/sahilvuppala/manipulator-lab/commit/2d715ba). The [public lab](https://sahilvuppala.github.io/manipulator-lab/) returned HTTP 200 for HTML, versioned JS, versioned WASM and the SVG icon. All four media types were correct and each response matched its local release file byte for byte. The Chrome checks below passed both locally and on Pages.
+
 Before editing, the live V1 site was inspected at 1440, 768 and 320 CSS pixels. At 320 px the result tabs needed 310 px inside a 216 px row. The original 15 Rust tests passed.
 
 The local V1.1 release build passed `cargo fmt --check`, native and WASM Clippy with warnings denied, and `./scripts/release.ps1`. All 20 Rust tests passed (6 unit and 14 analytical). The four generated assets totalled 322,749 bytes, including 285,159 bytes of WASM.
