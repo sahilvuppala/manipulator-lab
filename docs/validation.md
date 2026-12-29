@@ -1,8 +1,8 @@
 # Validation guide
 
-## V1.3 local release candidate
+## V1.3 release checks
 
-The local recovery tag `v1.2` identifies commit `d9ef102`. To inspect it independently, use `git worktree add --detach ../manipulator-lab-v1.2 v1.2`. The previous Pages snapshot is recorded below. Deployment and live V1.3 verification await approval.
+The local recovery tag `v1.2` identifies commit `d9ef102`. To inspect it independently, use `git worktree add --detach ../manipulator-lab-v1.2 v1.2`. The previous Pages snapshot is recorded below. [GitHub Pages deployment 52599408358](https://github.com/sahilvuppala/manipulator-lab/actions/runs/52599408358) published snapshot `bbcfa70` from source `e7d9948`. All four public assets returned HTTP 200 with the expected media types and matched the release build byte for byte. Live Chrome checks passed for the [Project Roadmap](https://sahilvuppala.github.io/manipulator-lab/#roadmap), saved checks, course isolation, assessment, certificate PDF and print, the 2R lab, all 32 lesson views, revision and 12 numerical exercises.
 
 ### Build and app checks
 
