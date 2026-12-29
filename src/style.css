@@ -277,3 +277,113 @@ main:has(.question)>*{max-width:840px}
   body:has(#paper:not([hidden])) main{margin:0;padding:0;max-width:none;line-height:0}
   #paper:not([hidden]){margin:0;max-width:none;width:100%;height:99vh;object-fit:contain}
 }
+
+/* Project Roadmap */
+.nav-short{display:none}
+@media(min-width:801px) and (max-width:1250px){
+  nav{position:static;transform:none;gap:10px;margin:auto}
+  .tools{margin:0}
+}
+@media(min-width:801px) and (max-width:1000px),(max-width:600px){
+  .nav-long{display:none}.nav-short{display:inline}
+}
+@media(min-width:801px) and (max-width:990px){
+  nav .icon{display:none}
+  nav{gap:4px}
+  .tools{gap:3px}
+}
+@media(max-width:400px){nav button{font-size:11.5px;padding-inline:2px}}
+.road{max-width:1360px;margin:auto;color:#bac7d9;line-height:1.6;overflow-wrap:anywhere}
+.road h1,.road h2,.road h3,.road b{color:var(--light)}
+.road h2{font-size:18px;line-height:1.4}
+.road h3{font-size:18px;line-height:1.35}
+.road a{text-decoration:none}
+.road a:hover{text-decoration:underline}
+.road-head,.road-bottom{display:flex;align-items:center;justify-content:space-between;gap:22px}
+.road-head p,.goal{margin-top:6px;font-size:15px}
+.trip{width:286px;flex:none;padding:14px 18px;background:var(--panel);border:1px solid var(--edge);border-radius:12px;font-size:13px}
+.trip b{font-size:14px}
+.trip a,.road-bottom a,.crumb a{font-weight:600}
+.road-note{font-size:13px;color:#a4b5ca;margin-top:13px}
+.tone0{--accent:#75b2ff}
+.tone1{--accent:#59dfc6}
+.tone2{--accent:#bc9aff}
+.track{margin-top:26px}
+.track h2{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.track h2:after{content:"";background:var(--edge);height:1px;flex:1}
+.track h2 span,.road summary span{font:600 13px Consolas,monospace;color:var(--accent)}
+.project-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.project-card,.sheet,.road details{border:1px solid var(--edge);border-radius:13px;background:var(--panel)}
+.project-card{display:flex;flex-direction:column;overflow:hidden;color:inherit;transition:border-color .15s}
+.road .project-card:hover{border-color:var(--accent);text-decoration:none}
+.blueprint{position:relative;display:grid;place-items:center;background-color:color-mix(in srgb,var(--accent) 7%,#0d131e);color:var(--accent);background-image:linear-gradient(#b4daff09 1px,transparent 1px),linear-gradient(90deg,#b4daff09 1px,transparent 1px);background-size:19px 19px;border-bottom:1px solid var(--edge);padding:8px 0}
+.blueprint b{position:absolute;top:11px;left:14px;font-size:10px;text-transform:uppercase;letter-spacing:1.3px;color:var(--accent)}
+.blueprint svg{width:min(100%,270px);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+.project-card svg{margin-top:10px;width:min(89%,245px)}
+.blueprint .solid{fill:color-mix(in srgb,var(--accent) 24%,#131a27)}
+.blueprint .bright{stroke-width:3;stroke:#ddf1ff}
+.blueprint .armline{stroke-width:7}
+.blueprint .ghost{stroke-dasharray:4 5;opacity:.72}
+.blueprint .tip{fill:#ffba78;stroke:#ffcf9d}
+.blueprint text{stroke:none;fill:#e6f1ff;font:13px Consolas,monospace}
+.project-copy{padding:16px 19px 12px;flex:1}
+.project-copy p{margin-top:6px;font-size:14px;line-height:1.5}
+.project-card .foot{display:flex;justify-content:space-between;align-items:center;margin:0 19px;padding:12px 0;border-top:1px solid var(--edge);font-size:13px}
+.project-card .foot b,.road .crumb,.road output{color:var(--accent)}
+.crumb{display:flex;align-items:center;gap:9px;font-size:13px;margin-bottom:10px;flex-wrap:wrap}
+.project-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(285px,32%);gap:22px;margin:23px auto}
+.instructions,.reference-col{min-width:0;display:flex;flex-direction:column;gap:16px}
+.sheet,.road details>div{padding:20px 22px}
+.sheet p,.road details p{margin-top:10px}
+.road pre{background:#0b111a;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:8px;padding:14px;color:#c7e2ff;font:13px/1.65 Consolas,monospace;margin:14px 0 0;tab-size:2}
+.road .equation{border-left:3px solid var(--accent);font-size:14px}
+.road .try{margin-top:18px}
+.road input[type=range]{height:32px;display:block;margin:5px 0}
+.road output{font:600 14px/1.45 Consolas,monospace}
+.road details{margin:0}
+.road summary{display:flex;gap:13px;font-size:15px;align-items:center;list-style:none;color:var(--light);padding:17px 22px}
+.road summary::-webkit-details-marker{display:none}
+.road summary:after{content:"+";margin-left:auto;font:20px monospace;color:var(--accent)}
+.road details[open] summary:after{content:"−"}
+.road summary:hover,.road summary:focus-visible{color:var(--accent)}
+.road summary:focus-visible{outline:2px solid var(--accent);border-radius:12px}
+.road details>div{padding-top:0}
+.road details p:first-child{margin-top:0}
+.expect{padding-top:13px;border-top:1px solid var(--edge)}
+.road .expect b{color:#59dfc6}
+.figure{padding:0;overflow:hidden}
+.figure p{margin:0;padding:14px 20px}
+.references a{display:block;padding:5px 0}
+.references,.tips h2:not(:first-child){margin-top:14px}
+.sheet.references{margin-top:0}
+.references h2{margin:0 0 8px}
+.references h2:not(:first-child){margin-top:18px}
+.checklist .row{margin-bottom:10px;flex-wrap:wrap;gap:4px}
+#task-count{color:var(--accent);font-size:13px}
+.checklist label{display:flex;gap:11px;cursor:pointer;padding:10px 0;align-items:flex-start;border-top:1px solid var(--edge)}
+.checklist input{flex:none;width:18px;height:18px;accent-color:#59dfc6;margin:2px 0 0}
+.checklist :checked+span{color:#69e4c6}
+.checklist small{display:block;margin-top:9px;color:#a3b3c9}
+.road-bottom{border-top:1px solid var(--edge);padding-top:18px;flex-wrap:wrap}
+@media(max-width:1160px){.project-grid{gap:12px}.project-copy{padding:14px}.project-card .foot{margin:0 14px}.project-card svg{margin-top:15px}.project-layout{gap:14px}}
+@media(max-width:800px){
+ .road-head{align-items:stretch;flex-direction:column;gap:14px}
+ .trip{width:100%}
+ .project-layout{display:flex;flex-direction:column}
+ .reference-col{display:contents}
+ .figure{order:-1;display:flex;align-items:center}
+ .figure .blueprint{width:44%;flex:none;border:none}
+ .figure p{padding:12px;font-size:13px}
+ .sheet:not(.figure),.road summary,.road details>div{padding-inline:16px}
+ .project-copy p{font-size:13px}
+ .road h3{font-size:16px}
+}
+@media(max-width:680px){
+ .project-grid{grid-template-columns:minmax(0,1fr)}
+ .project-card{display:grid;grid-template-columns:32% minmax(0,1fr)}
+ .project-card .blueprint{grid-row:1/3;border-bottom:0}
+ .project-card svg{width:100%}
+ .project-card .foot{font-size:12px;padding:10px 0}
+ .project-card .blueprint b{left:0;text-align:center;width:100%}
+ .road-bottom{gap:10px}
+}

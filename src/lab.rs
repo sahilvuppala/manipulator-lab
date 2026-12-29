@@ -6,6 +6,7 @@ pub enum Page {
     Lab(usize),
     Learn(usize),
     Review(usize),
+    Roadmap(Option<usize>),
     Completion,
     Assessment,
     Certificate,

@@ -3,7 +3,7 @@ use std::fmt::Write;
 
 pub const TITLE: &str = "Robotic Manipulators: Kinematics and Dynamics";
 pub const URL: &str = "https://sahilvuppala.github.io/manipulator-lab/";
-pub const VERSION: &str = "V1.2";
+pub const VERSION: &str = "V1.3";
 pub const NOTICE:&str="Independently issued by Manipulator Lab · Non-accredited · Based on browser-local completion data";
 
 fn heading(title: &str) -> String {

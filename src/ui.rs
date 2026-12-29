@@ -37,11 +37,15 @@ pub fn active(b: bool) -> &'static str {
         ""
     }
 }
-pub fn nav(page: Page, done: u64, saved: u64) -> String {
+pub fn nav(page: Page, done: u64, saved: u64, projects: crate::roadmap::Progress) -> String {
     let mut s = String::new();
     for (i, (ico, t)) in [
         ("book", "Textbook"),
-        ("cube", "Simulation lab"),
+        (
+            "cube",
+            "<span class='nav-long'>Simulation lab</span><span class='nav-short'>Lab</span>",
+        ),
+        ("route", "Projects"),
         ("cap", "Revision"),
         ("check", "Progress"),
     ]
@@ -49,21 +53,46 @@ pub fn nav(page: Page, done: u64, saved: u64) -> String {
     .enumerate()
     {
         s += &button(
-            ["learn0", "lab0", "review0", "completion"][i],
+            ["learn0", "lab0", "roadmap", "review0", "completion"][i],
             ico,
             t,
             active(
                 i == match page {
                     Page::Lab(_) => 1,
                     Page::Learn(_) => 0,
-                    Page::Review(_) => 2,
-                    _ => 3,
+                    Page::Roadmap(_) => 2,
+                    Page::Review(_) => 3,
+                    _ => 4,
                 },
             ),
         )
     }
     let mut side = String::new();
     match page {
+        Page::Roadmap(selected) => {
+            side += "<h5>Project Roadmap</h5>";
+            side += &button(
+                "roadmap",
+                "route",
+                "All projects",
+                active(selected.is_none()),
+            );
+            for (i, project) in crate::roadmap::PROJECTS.iter().enumerate() {
+                if i % 3 == 0 {
+                    write!(side, "<h5>{}</h5>", crate::roadmap::TRACKS[i / 3]).unwrap();
+                }
+                let mark = projects.mark(i);
+                side += &button(
+                    &format!("project{}", i + 1),
+                    "",
+                    &format!(
+                        "<span class='num' id='level{i}'>{mark}</span>{}",
+                        project.short
+                    ),
+                    active(selected == Some(i)),
+                );
+            }
+        }
         Page::Completion | Page::Assessment | Page::Certificate => {
             side += "<h5>Course</h5>";
             for (route, id, ico, title) in [

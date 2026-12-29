@@ -1,6 +1,6 @@
 use crate::{
     assessment::{self, Assessment, LESSON_MASK},
-    certificate, course,
+    certificate, course, roadmap,
 };
 use crate::{demos, icons::icon, lab::*, lessons::*, render::Render, scene::*, ui::*};
 use glam::{DVec2 as V, Mat4, Vec2, Vec3 as P};
@@ -91,7 +91,13 @@ fn selected(id: &str, i: i32) {
 fn route() -> Page {
     let hash = win().location().hash().unwrap_or_default();
     let h = hash.trim_start_matches('#');
-    if h == "completion" {
+    if h == "roadmap" {
+        Page::Roadmap(None)
+    } else if let Some(i) =
+        idx(h, "project", roadmap::PROJECTS.len() + 1).and_then(|n| n.checked_sub(1))
+    {
+        Page::Roadmap(Some(i))
+    } else if h == "completion" {
         Page::Completion
     } else if h == "assessment" {
         Page::Assessment
@@ -123,6 +129,7 @@ struct Browser {
     saved: u64,
     done: u64,
     exam: Assessment,
+    projects: roadmap::Progress,
     quiz: usize,
     last: f64,
     acc: f64,
@@ -133,6 +140,7 @@ struct Browser {
 thread_local! {static APP:RefCell<Browser>=RefCell::new(Browser{
  page:route(),l:Lab::default(),c:Camera::default(),renderer:None,canvas:None,tab:0,matrix:Mat4::IDENTITY,
  exam:stored("final.v1").and_then(|s|Assessment::decode(&s)).unwrap_or_default(),
+ projects:roadmap::Progress::read(stored(roadmap::KEY).as_deref()),
  radius:1.,drag:None,second:None,grab_offset:Vec2::ZERO,saved:load("saved"),done:load("done"),quiz:0,last:0.,acc:0.,redraw:true,pending:false,expanded:false
 });}
 fn with(f: impl FnOnce(&mut Browser)) {
@@ -214,6 +222,31 @@ pub fn start() {
             let Some(n) = t.dyn_ref::<Input>() else {
                 return;
             };
+            if n.name() == "milestone" {
+                if kind == "change" {
+                    with(|a| {
+                        if let (Page::Roadmap(Some(i)), Some(j)) =
+                            (a.page, idx(&n.id(), "task", roadmap::CHECKS))
+                        {
+                            a.projects.set(i, j, n.checked());
+                            save(roadmap::KEY, a.projects.bits());
+                            html("task-count", &a.projects.status(i));
+                            html(&format!("level{i}"), &a.projects.mark(i));
+                        }
+                    });
+                }
+                return;
+            }
+            if n.id() == "experiment" {
+                with(|a| {
+                    if let Page::Roadmap(Some(i)) = a.page {
+                        let v = n.value_as_number();
+                        html("prediction", &roadmap::prediction(i, v));
+                        let _ = n.set_attribute("style", &roadmap::fill(i, v));
+                    }
+                });
+                return;
+            }
             if n.id() == "learner" {
                 if kind == "input" {
                     show_preview(false);
@@ -406,7 +439,7 @@ impl Browser {
         self.acc = 0.;
         self.redraw = true;
         self.menu(false);
-        let mut s = nav(self.page, self.done, self.saved);
+        let mut s = nav(self.page, self.done, self.saved, self.projects);
         s += "<main>";
         match self.page {
             Page::Lab(m) => {
@@ -419,6 +452,8 @@ impl Browser {
                 s += &lesson_end(i, self.done);
             }
             Page::Review(i) => s += &revision(i, self.saved, self.done, self.quiz),
+            Page::Roadmap(None) => s += &roadmap::overview(self.projects),
+            Page::Roadmap(Some(i)) => s += &roadmap::guide(i, self.projects, |j| LESSONS[j].title),
             Page::Completion => s += &course::completion(self.done, &self.exam),
             Page::Assessment => s += &course::assessment(self.done, &self.exam),
             Page::Certificate => s += &course::certificate(self.done, &self.exam),
@@ -808,7 +843,8 @@ impl Browser {
             html(&format!("response{i}"), &reply);
             return;
         }
-        if matches!(k, "completion" | "assessment" | "certificate")
+        if matches!(k, "completion" | "assessment" | "certificate" | "roadmap")
+            || k.starts_with("project")
             || ["lab", "review", "learn"].iter().any(|p| k.starts_with(p))
         {
             self.go(k);

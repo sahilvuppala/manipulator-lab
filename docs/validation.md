@@ -1,5 +1,31 @@
 # Validation guide
 
+## V1.3 local release candidate
+
+The local recovery tag `v1.2` identifies commit `d9ef102`. To inspect it independently, use `git worktree add --detach ../manipulator-lab-v1.2 v1.2`. The previous Pages snapshot is recorded below. Deployment and live V1.3 verification await approval.
+
+### Build and app checks
+
+- Passed `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings` and `cargo clippy --locked --target wasm32-unknown-unknown -- -D warnings`.
+- The non-publishing `./scripts/release.ps1` passed all 27 native tests and packaged the release with wasm-bindgen 0.2.106. Both test binaries also compiled with `cargo test --locked --target wasm32-unknown-unknown --no-run`. Chrome exercised the actual release WASM. The four static files total 445,448 bytes.
+- Chrome 159 on Windows passed the project and completion suites. The roadmap scan covers all nine guides with 31 expanded steps at 15 widths from 320 to 1440 CSS px. It exercises keyboard controls, deep links, prerequisite-free capstone access, all 36 checklist bits, unchecking, reload, malformed storage, course reset isolation and certificate gating.
+- Simulator and revision smoke checks passed for FK, IK branches, unreachable points, Jacobian singularities, gravity compensation, dynamics playback, plots, orbit, pan, touch emulation, mobile navigation, WebGL fallback, all 32 lesson views and their quiz controls, lesson feedback, bookmarks and 12 numerical exercises. Layout scans found no overflow in the four modes, lessons or seven revision views at 320, 390, 768, 820, 1024 and 1440 px. The final assessment retained drafts and best scores. Certificate name validation, download and print passed.
+
+To repeat the release browser suites, serve dist as described in the README. Use Chrome and Node with Playwright available. These scripts use disposable browser profiles.
+
+```sh
+node tests/roadmap.cjs http://127.0.0.1:8080/
+node tests/completion.cjs http://127.0.0.1:8080/
+```
+
+### Project examples and limits
+
+- Compiled the servo, ADC, single-joint and two-joint variants for `arduino:avr:uno` with Arduino CLI 1.6.1, AVR 1.8.8 and Servo 1.3.0. No hardware was connected. Physical current capacity, wiring and travel require checks against the chosen components.
+- Executed the Python FK, IK and feedback examples. FK gave (0.866, 1.500) m. IK returned (90°, −90°) and (0°, 90°). At 1 s the feedback model measured 85.24° against a 90° reference and settled within 0.1° at 3 s.
+- OpenCV recovered (210, 95) px and (0.100, 0.050) m. The capstone conversion gave world XY (0.500, −0.250) m. A 10 px shift changed x by 0.020 m. Empty and out-of-patch images stopped the handoff.
+- Expanded both robot models with Xacro 2.2.0, parsed the controller YAML, checked joint names and parsed the Python launch fragment. Reviewed the Jazzy, Gazebo and MoveIt interfaces against the resources linked in each guide. A full ROS 2 installation, RViz, Gazebo physics and MoveIt execution were unavailable on this Windows host. For integration testing on Ubuntu, verify the RViz TF tree, active controllers, 0.6 rad measured shoulder goal, obstacle rejection and simulated attachment and release in levels 7–9.
+- Checked 26 distinct external resources through HTTP or the web reader. OpenCV rejected automated HTTP requests but its tutorials loaded in the reader. Two ROS documentation pages used bot checks, so the guide includes verified links to the matching Jazzy source files as well.
+
 ## V1.2 release checks
 
 [Pages deployment 5](https://github.com/sahilvuppala/manipulator-lab/actions/runs/52334002748) published [snapshot 2b4dbae](https://github.com/sahilvuppala/manipulator-lab/commit/2b4dbae) from [source 68be5ad](https://github.com/sahilvuppala/manipulator-lab/commit/68be5ad). The [live course](https://sahilvuppala.github.io/manipulator-lab/#completion) returned HTTP 200 with the expected media types and byte-for-byte matches for the root HTML, icon, versioned JS and WASM. The four assets totalled 383,109 bytes including 336,759 bytes of WASM. The existing browser regressions and the completion checks below passed again on Pages. The downloaded PDF and Chrome print output each contained one A4 landscape page.

@@ -1,5 +1,13 @@
 # Changelog
 
+## V1.3 · 1.3.0
+
+- Added an optional Project Roadmap with nine linked levels, from a single servo to a simulated vision-guided MoveIt 2 pick. Each level has an original diagram, interactive calculations, expandable instructions, examples, troubleshooting, challenges and textbook links.
+- Added 36 locally saved project checks, individual completion states and a resume link. All projects remain accessible in any order. The course reset dialog explains which data it clears.
+- Preserved the 32 lessons, four 2R lab modes, revision, assessment, bookmarks and certificate criteria. The certificate displays the new app version. No course data migration is needed.
+- Kept the four-file Rust/WebAssembly site and updated both loader cache keys. Added Rust and browser regression tests. See [validation and release status](docs/validation.md).
+- The local `v1.2` recovery tag points to `d9ef102`, including the previous release verification.
+
 ## V1.2 · 1.2.0
 
 - Added Course Completion under Progress with a bar, completed and remaining counts, and links to unfinished lessons. The course still has 32 lessons.

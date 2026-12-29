@@ -1,10 +1,32 @@
-# Manipulator Lab V1.2
+# Manipulator Lab V1.3
 
 [Open the interactive lab](https://sahilvuppala.github.io/manipulator-lab/) · [Start the textbook](https://sahilvuppala.github.io/manipulator-lab/#learn0) · [Practise numericals](https://sahilvuppala.github.io/manipulator-lab/#review6)
 
 **Robotic Manipulators: Kinematics and Dynamics** is an independent interactive robotics course with 32 lessons, a textbook and a 3D two-link manipulator lab. Explore a pose, predict what a joint will do, and compare the prediction with the live mathematics. The app runs locally in Rust compiled to WebAssembly. It needs no account, server-side computation or external assets.
 
-[V1.2 release notes](CHANGELOG.md) cover completion, the final assessment and certificates. V1 and V1.1 links, lesson numbers, progress and bookmarks still work without migration.
+[V1.3 release notes](CHANGELOG.md) cover the new **Projects** tab. The existing course, simulator, lesson numbers and saved data remain in place. No account, purchase or migration is required.
+
+## Project Roadmap
+
+Select **Projects** or open `#roadmap` on a V1.3 build. Each card includes a diagram, a prediction slider, expandable steps with expected observations, troubleshooting, a challenge and four evidence-based checks. Prerequisites are suggestions. Jump directly to any level to revise a technique.
+
+| Level | Build or test | Free route |
+| --- | --- | --- |
+| 1 · `#project1` | Relate servo angle to pulse width and check power wiring | Wokwi Uno and virtual servo |
+| 2 · `#project2` | Read a potentiometer and command two independent joints | Wokwi Uno and the 2R lab |
+| 3 · `#project3` | Predict a tip position and compare the transform | FK lab, optional Python |
+| 4 · `#project4` | Solve both elbow branches and test joint limits | IK lab, optional Python |
+| 5 · `#project5` | Compare cubic motion, tracking error and gravity balance | Python and Dynamics lab |
+| 6 · `#project6` | Convert a synthetic marker centroid into a metric target | Python, NumPy and OpenCV |
+| 7 · `#project7` | Observe a topic and display a Xacro arm | ROS 2 Jazzy and RViz |
+| 8 · `#project8` | Command that arm and measure its final position | Gazebo Harmonic and ros2_control |
+| 9 · `#project9` | Pass a detected pose to a simulated pick-and-place task | MoveIt 2, Task Constructor and RViz |
+
+The app runs the prediction exercises and the original 2R simulator. The guides explain how to run the external projects separately. Wokwi's public personal tier works for the first two levels. Physical components are optional. For ROS use Ubuntu 24.04 and Jazzy. The capstone uses a simulated Panda with a gripper and a synthetic image. Its planning scene models attachment without contact forces. No browser code connects to a motor, camera or ROS network.
+
+Each checkbox saves immediately under `manipulator-lab.v1.projects.v1`. The roadmap suggests the first partially finished project, then the first untouched one. Uncheck an item to revisit it. Course reset leaves these records alone. Clearing site data removes both course and project data. A local preview and GitHub Pages have independent storage. **The fundamentals certificate still requires only the 32 lessons and a passing final assessment.**
+
+![All nine project cards and local checklist progress](docs/roadmap.png)
 
 ## Completing the course
 
@@ -78,11 +100,13 @@ Serve that directory using a static file server, for example `python -m http.ser
 | `src/render.rs` | WebGL 2 adapter, vertex and fragment shaders |
 | `src/lessons.rs` | Lesson definitions, checks, revision, exercises and references |
 | `src/assessment.rs`, `src/course.rs` | Final questions, scoring, local record format, eligibility and progress views |
+| `src/roadmap.rs`, `src/roadmap/` | Project content, SVG diagrams, predictions and independent checklist state |
 | `src/certificate.rs` | Canvas artwork, print preview source and local PDF download |
 | `src/ui.rs`, `src/icons.rs`, `src/style.css` | Rust-generated controls, tables, plots and static styling |
 | `src/browser.rs` | Rust event handling, routing, storage, animation timing and picking |
 | `index.html` | Minimal module bootstrap and loading error state |
 | `tests/analytical.rs` | Independent numerical and analytical assertions |
+| `tests/roadmap.cjs` | Development-only browser checks for project navigation, progress and mobile layouts |
 | `tests/completion.cjs` | Development-only Chrome regression checks for the course and PDF |
 
 The app uses [glam](https://docs.rs/glam/0.30.9/glam/) for vector and matrix operations and [web-sys](https://docs.rs/web-sys/latest/web_sys/struct.WebGl2RenderingContext.html) for browser access. Rust creates the UI and generates the 3D geometry, SVG plots and icons. The GPU executes the embedded shaders. Browser JavaScript consists of the module loader and generated wasm-bindgen bindings. No JavaScript application framework, remote font, tracker, database or paid service is needed.
@@ -109,6 +133,6 @@ The explanations, examples, diagrams, models and exercises were written for this
 
 ## Roadmap and license
 
-Future modules can add spatial 3-DOF and 6-DOF arms, trajectory generation, feedback control, and end-effector lessons on grippers, welding, painting and other tools. They are outside this release.
+V2 is reserved for 3-DOF and 5-DOF simulators, V2.1 for the Figma redesign and V2.2 for performance, stability and foldable optimization. These changes remain outside V1.3.
 
 [MIT License](LICENSE). Dependencies retain their respective licenses.

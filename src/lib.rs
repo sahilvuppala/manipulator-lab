@@ -15,6 +15,8 @@ pub mod lab;
 mod lessons;
 #[cfg(target_arch = "wasm32")]
 mod render;
+#[cfg(any(target_arch = "wasm32", test))]
+mod roadmap;
 pub mod robot;
 pub mod scene;
 #[cfg(target_arch = "wasm32")]
