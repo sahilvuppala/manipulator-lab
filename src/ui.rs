@@ -37,7 +37,13 @@ pub fn active(b: bool) -> &'static str {
         ""
     }
 }
-pub fn nav(page: Page, done: u64, saved: u64, projects: crate::roadmap::Progress) -> String {
+pub fn nav(
+    page: Page,
+    done: u64,
+    saved: u64,
+    projects: crate::roadmap::Progress,
+    has_location: bool,
+) -> String {
     let mut s = String::new();
     for (i, (ico, t)) in [
         ("book", "Textbook"),
@@ -148,8 +154,8 @@ pub fn nav(page: Page, done: u64, saved: u64, projects: crate::roadmap::Progress
     let n = done.count_ones();
     let count = LESSONS.len();
     format!("<header>{}<button class='brand' data-act='lab0'><img width='36' height='36' alt='' src='./arm.svg'>Manipulator Lab</button><nav>{s}</nav><div class='tools'>{}<i></i>{}</div></header>
- <aside><div class='side' id='side-anchor'>{side}</div><div class='progress'><div class='row'>Course progress<b id='progress-count'>{n} / {count}</b></div><div class='meter'><div id='progress-bar' style='width:{}%'></div></div>{}</div></aside>",
- small("menu","menu","Menu"),small("review5","save",&format!("Bookmarks ({})",saved.count_ones())),small("help","help","Getting started"),100*n as usize/count,button("resume","book",if n>0{"Continue learning"}else{"Start learning"},""))
+ <aside><div class='side' id='side-anchor'>{side}</div><div class='progress'><div class='row'>Course progress<b id='progress-count'>{n} / {count}</b></div><div class='meter'><div id='progress-bar' style='width:{}%'></div></div>{}{}</div></aside>",
+ small("menu","menu","Menu"),small("review5","save",&format!("Bookmarks ({})",saved.count_ones())),small("help","help","Getting started"),100*n as usize/count,button("resume","book",if n>0{"Continue learning"}else{"Start learning"},""),if has_location{button("last-session","route","Resume Last Session","")}else{String::new()})
 }
 pub fn switches(l: &Lab) -> String {
     ["Link labels","Coordinate frames","Joint axes","Workspace"].iter().enumerate().map(|(i,t)|

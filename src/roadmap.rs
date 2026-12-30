@@ -157,7 +157,7 @@ pub fn overview(progress: Progress) -> String {
         .filter(|i| progress.count(*i) == CHECKS)
         .count();
     let checked = progress.bits().count_ones();
-    let mut s=format!("<div class='road'><div class='road-head'><div><div class='eyebrow'><span></span>Hands-on learning · V1.3</div><h1>Project Roadmap</h1><p>From a single servo to autonomous pick-and-place. Start at any level.</p></div>
+    let mut s=format!("<div class='road'><div class='road-head'><div><div class='eyebrow'><span></span>Hands-on learning · V1.4</div><h1>Project Roadmap</h1><p>From a single servo to autonomous pick-and-place. Start at any level.</p></div>
     <div class='trip'><div class='row'><b>{completed} of 9 projects</b><span>{checked}/36 checks</span></div><div class='meter'><div style='width:{}%'></div></div>",checked*100/36);
     if let Some(i) = progress.next() {
         write!(

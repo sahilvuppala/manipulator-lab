@@ -1,3 +1,5 @@
+mod transfer;
+use crate::progress::{self, Backup};
 use crate::{
     assessment::{self, Assessment, LESSON_MASK},
     certificate, course, roadmap,
@@ -126,6 +128,8 @@ struct Browser {
     drag: Option<(i32, Vec2, u8)>,
     second: Option<(i32, Vec2)>,
     grab_offset: Vec2,
+    location: Option<String>,
+    incoming: Option<Backup>,
     saved: u64,
     done: u64,
     exam: Assessment,
@@ -138,6 +142,7 @@ struct Browser {
     expanded: bool,
 }
 thread_local! {static APP:RefCell<Browser>=RefCell::new(Browser{
+ location:stored("last").filter(|s|progress::valid_location(s)),incoming:None,
  page:route(),l:Lab::default(),c:Camera::default(),renderer:None,canvas:None,tab:0,matrix:Mat4::IDENTITY,
  exam:stored("final.v1").and_then(|s|Assessment::decode(&s)).unwrap_or_default(),
  projects:roadmap::Progress::read(stored(roadmap::KEY).as_deref()),
@@ -170,6 +175,7 @@ pub fn start() {
         "<style>{}</style><div id='root'></div><div id='storage-warning' role='status'></div><dialog id='popup' aria-labelledby='dialog-title'></dialog>",
         include_str!("style.css")
     ));
+    transfer::listen();
     let frame = Closure::<dyn FnMut(f64)>::new(|now| with(|a| a.frame(now)));
     FRAME.with(|f| *f.borrow_mut() = Some(frame));
     with(|a| {
@@ -193,7 +199,8 @@ pub fn start() {
             a.redraw = true;
         })
     });
-    on(&doc(), "click", |e| {
+    // Opening a file picker synchronously dispatches another click on its input.
+    let click = Closure::<dyn Fn(Event)>::new(|e: Event| {
         let Some(target) = e.target().and_then(|e| e.dyn_into::<Element>().ok()) else {
             return;
         };
@@ -203,6 +210,10 @@ pub fn start() {
             }
         }
     });
+    doc()
+        .add_event_listener_with_callback("click", click.as_ref().unchecked_ref())
+        .unwrap();
+    click.forget();
     for kind in ["input", "change"] {
         on(&doc(), kind, move |e| {
             let Some(t) = e.target().and_then(|e| e.dyn_into::<Element>().ok()) else {
@@ -274,6 +285,9 @@ pub fn start() {
                         });
                     }
                 }
+                return;
+            }
+            if !matches!(n.type_().as_str(), "range" | "number") {
                 return;
             }
             let range = n.type_() == "range";
@@ -439,7 +453,23 @@ impl Browser {
         self.acc = 0.;
         self.redraw = true;
         self.menu(false);
-        let mut s = nav(self.page, self.done, self.saved, self.projects);
+        let visit = match self.page {
+            Page::Learn(i) => Some(format!("learn{i}")),
+            Page::Roadmap(Some(i)) => Some(format!("project{}", i + 1)),
+            _ => None,
+        };
+        if let Some(route) = visit {
+            save("last", &route);
+            self.location = Some(route);
+        }
+        self.incoming = None;
+        let mut s = nav(
+            self.page,
+            self.done,
+            self.saved,
+            self.projects,
+            self.location.is_some(),
+        );
         s += "<main>";
         match self.page {
             Page::Lab(m) => {
@@ -941,6 +971,16 @@ impl Browser {
                 self.certificate_action(k);
                 return;
             }
+            "last-session" => {
+                if let Some(route) = self.location.clone() {
+                    self.go(&route)
+                }
+                return;
+            }
+            "export" | "import" | "replace" if self.page == Page::Completion => {
+                self.transfer(k);
+                return;
+            }
             "resume" => {
                 if self.done == LESSON_MASK {
                     self.go("completion");
@@ -987,6 +1027,14 @@ impl Browser {
                 return;
             }
             "confirmed" => {
+                if self
+                    .location
+                    .as_deref()
+                    .is_some_and(|r| r.starts_with("learn"))
+                {
+                    self.location = None;
+                    save("last", "");
+                }
                 self.saved = 0;
                 self.done = 0;
                 self.exam = Assessment::default();

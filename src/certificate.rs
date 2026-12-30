@@ -141,10 +141,19 @@ pub fn download(paper: &HtmlCanvasElement) -> Result<(), JsValue> {
         .strip_prefix("data:image/jpeg;base64,")
         .ok_or(JsValue::NULL)?;
     let jpeg: Vec<u8> = window.atob(encoded)?.chars().map(|c| c as u8).collect();
+    download_bytes(
+        &pdf(&jpeg),
+        "application/pdf",
+        "Manipulator-Lab-certificate.pdf",
+    )
+}
+
+pub fn download_bytes(bytes: &[u8], mime: &str, filename: &str) -> Result<(), JsValue> {
+    let window = web_sys::window().unwrap();
     let parts = js_sys::Array::new();
-    parts.push(&js_sys::Uint8Array::from(pdf(&jpeg).as_slice()));
+    parts.push(&js_sys::Uint8Array::from(bytes));
     let options = BlobPropertyBag::new();
-    options.set_type("application/pdf");
+    options.set_type(mime);
     let blob = Blob::new_with_u8_array_sequence_and_options(&parts, &options)?;
     let link = window
         .document()
@@ -153,7 +162,7 @@ pub fn download(paper: &HtmlCanvasElement) -> Result<(), JsValue> {
         .dyn_into::<HtmlAnchorElement>()?;
     let url = Url::create_object_url_with_blob(&blob)?;
     link.set_href(&url);
-    link.set_download("Manipulator-Lab-certificate.pdf");
+    link.set_download(filename);
     link.click();
     let cleanup = wasm_bindgen::closure::Closure::once_into_js(move || {
         let _ = Url::revoke_object_url(&url);

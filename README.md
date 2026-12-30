@@ -1,14 +1,20 @@
-# Manipulator Lab V1.3
+# Manipulator Lab V1.4
 
 [Open the interactive lab](https://sahilvuppala.github.io/manipulator-lab/) · [Start the textbook](https://sahilvuppala.github.io/manipulator-lab/#learn0) · [Practise numericals](https://sahilvuppala.github.io/manipulator-lab/#review6)
 
 **Robotic Manipulators: Kinematics and Dynamics** is an independent interactive robotics course with 32 lessons, a textbook and a 3D two-link manipulator lab. Explore a pose, predict what a joint will do, and compare the prediction with the live mathematics. The app runs locally in Rust compiled to WebAssembly. It needs no account, server-side computation or external assets.
 
-[V1.3 release notes](CHANGELOG.md) cover the new **Projects** tab. The existing course, simulator, lesson numbers and saved data remain in place. No account, purchase or migration is required.
+## V1.4 · Learning Continuity
+
+**Continue learning** opens the first unfinished lesson. **Resume Last Session** appears in the sidebar after you visit a lesson or project. It returns to that page even if you left without completing anything. On small screens open the menu to see both actions.
+
+Under **Progress**, choose **Export Progress** to download a local JSON backup. Use **Import Progress** to review a file, then cancel or choose **Replace Progress**. Replacement overwrites the local course record, project checklists and last location. Export the current record first if you might need it later. Files stay on your device.
+
+Format `manipulator-lab-progress` version 1 includes 32-bit completion and bookmark masks, a 36-bit project mask, the current answers, submitted scores, best score, completion date and last route. Imports accept up to 1 MiB. V1.3 retained only the latest answers and best score, so earlier attempts cannot be reconstructed. Certificate eligibility is recalculated from lessons and best score. The certificate name is never saved. See the [release notes](CHANGELOG.md).
 
 ## Project Roadmap
 
-Select **Projects** or open `#roadmap` on a V1.3 build. Each card includes a diagram, a prediction slider, expandable steps with expected observations, troubleshooting, a challenge and four evidence-based checks. Prerequisites are suggestions. Jump directly to any level to revise a technique.
+Select **Projects** or open `#roadmap`. Each card includes a diagram, a prediction slider, expandable steps with expected observations, troubleshooting, a challenge and four evidence-based checks. Prerequisites are suggestions. Jump directly to any level to revise a technique.
 
 | Level | Build or test | Free route |
 | --- | --- | --- |
@@ -57,7 +63,7 @@ In inverse kinematics, choose **Front** for a straight-on XY view. Drag the gree
 
 Use **Menu** on small screens to change modes or lessons. Tab through controls, use arrow keys on sliders and press Enter to commit a number or check an exercise. Escape closes expanded views, menus and dialogs. Reduced motion disables button transitions. Simulation playback starts only on request.
 
-The textbook has experiments, mathematical explanations, worked examples and instant-feedback checks. Revision includes comparison tables, definitions, formula sheets, 32 viva questions, 12 numerical exercises and bookmarks. The existing `manipulator-lab.v1.done` and `manipulator-lab.v1.saved` keys hold lesson and bookmark bits. A separate `manipulator-lab.v1.final.v1` key holds the current attempt, submission state, best score and completion date. Records stay in this browser profile on this origin. **Revision → Reset progress** clears all three records and locks the certificate again. Clearing site data also removes progress. Restricted storage can prevent persistence.
+The textbook has experiments, mathematical explanations, worked examples and instant-feedback checks. Revision includes comparison tables, definitions, formula sheets, 32 viva questions, 12 numerical exercises and bookmarks. The existing `manipulator-lab.v1.done` and `manipulator-lab.v1.saved` keys hold lesson and bookmark bits. A separate `manipulator-lab.v1.final.v1` key holds the current attempt, submission state, score history, best score and completion date. The `manipulator-lab.v1.last` key stores the last lesson or project. Records stay in this browser profile on this origin. **Revision → Reset progress** clears course progress, bookmarks, assessments and the last lesson location. It locks the certificate again and preserves project checks and project locations. Clearing site data also removes progress. Restricted storage can prevent persistence.
 
 ![A closed-chain Delta illustration in the textbook](docs/delta.png)
 
@@ -107,6 +113,8 @@ Serve that directory using a static file server, for example `python -m http.ser
 | `index.html` | Minimal module bootstrap and loading error state |
 | `tests/analytical.rs` | Independent numerical and analytical assertions |
 | `tests/roadmap.cjs` | Development-only browser checks for project navigation, progress and mobile layouts |
+| `src/progress.rs`, `src/browser/transfer.rs` | Backup validation, file handling and local replacement |
+| `tests/continuity.cjs` | Chrome restarts, resume, backup round trips, invalid imports and storage failures |
 | `tests/completion.cjs` | Development-only Chrome regression checks for the course and PDF |
 
 The app uses [glam](https://docs.rs/glam/0.30.9/glam/) for vector and matrix operations and [web-sys](https://docs.rs/web-sys/latest/web_sys/struct.WebGl2RenderingContext.html) for browser access. Rust creates the UI and generates the 3D geometry, SVG plots and icons. The GPU executes the embedded shaders. Browser JavaScript consists of the module loader and generated wasm-bindgen bindings. No JavaScript application framework, remote font, tracker, database or paid service is needed.
@@ -133,6 +141,6 @@ The explanations, examples, diagrams, models and exercises were written for this
 
 ## Roadmap and license
 
-V2 is reserved for 3-DOF and 5-DOF simulators, V2.1 for the Figma redesign and V2.2 for performance, stability and foldable optimization. These changes remain outside V1.3.
+V2 is reserved for 3-DOF and 5-DOF simulators, V2.1 for the Figma redesign and V2.2 for performance, stability and foldable optimization. These changes remain outside V1.4.
 
 [MIT License](LICENSE). Dependencies retain their respective licenses.

@@ -1,5 +1,11 @@
 # Changelog
 
+## V1.4 · 1.4.0 · Learning Continuity
+
+- Added Resume Last Session for lessons and projects alongside Continue learning.
+- Added versioned JSON backups with validation, preview, explicit replacement and rollback on storage failure.
+- Preserved V1.3 records and started tracking submitted assessment scores. The 32-lesson requirement, 80% threshold and independent, non-accredited disclaimer remain unchanged.
+
 ## V1.3 · 1.3.0
 
 - Added an optional Project Roadmap with nine linked levels, from a single servo to a simulated vision-guided MoveIt 2 pick. Each level has an original diagram, interactive calculations, expandable instructions, examples, troubleshooting, challenges and textbook links.

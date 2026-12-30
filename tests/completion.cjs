@@ -102,7 +102,7 @@ async function run(browser) {
   p.on('request',r=>requests.push(r.url()))
   await click('preview')
   const alt = await p.getAttribute('#paper','aria-label')
-  for(const part of ['Zoë O’Neill','80%','V1.3','Non-accredited','browser-local','https://sahilvuppala.github.io/manipulator-lab/'])
+  for(const part of ['Zoë O’Neill','80%','V1.4','Non-accredited','browser-local','https://sahilvuppala.github.io/manipulator-lab/'])
     assert(alt.includes(part),part)
   const waiting = p.waitForEvent('download')
   await click('download')

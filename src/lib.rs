@@ -13,6 +13,8 @@ mod icons;
 pub mod lab;
 #[cfg(target_arch = "wasm32")]
 mod lessons;
+#[cfg(any(target_arch = "wasm32", test))]
+mod progress;
 #[cfg(target_arch = "wasm32")]
 mod render;
 #[cfg(any(target_arch = "wasm32", test))]

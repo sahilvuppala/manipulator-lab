@@ -77,10 +77,15 @@ pub const QUESTIONS: [Question;COUNT] = [
         ["12.5 N·m","9.5 N·m","6.5 N·m","11 N·m"], 1, "Add the signed terms in the equation of motion. 3 − 1.5 + 8 = 9.5 N·m."),
 ];
 
-#[derive(Default, PartialEq, Debug)]
+#[derive(Default, Clone, PartialEq, Debug, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Assessment {
     pub answers: [Option<u8>; COUNT],
     pub submitted: bool,
+    pub attempts: Vec<usize>,
+    #[serde(deserialize_with = "serde::Deserialize::deserialize")]
+    pub legacy_best: Option<usize>,
+    #[serde(deserialize_with = "serde::Deserialize::deserialize")]
     pub best: Option<usize>,
     pub date: String,
 }
@@ -106,6 +111,10 @@ impl Assessment {
         if let Some(i) = self.answers.iter().position(Option::is_none) {
             return Err(i);
         }
+        if self.submitted {
+            return Ok(());
+        }
+        self.attempts.push(self.score());
         self.submitted = true;
         self.best = Some(self.score().max(self.best.unwrap_or_default()));
         Ok(())
@@ -127,48 +136,41 @@ impl Assessment {
     }
 
     pub fn encode(&self) -> String {
-        let answers: String = self
-            .answers
-            .iter()
-            .map(|a| a.map_or('-', |n| char::from(b'0' + n)))
-            .collect();
-        format!(
-            "{answers}|{}|{}|{}",
-            self.submitted,
-            self.best.map(|s| s.to_string()).unwrap_or_default(),
-            self.date
-        )
+        serde_json::to_string(self).unwrap()
+    }
+
+    pub fn valid(&self) -> bool {
+        self.answers.iter().flatten().all(|&a| a < 4)
+            && self
+                .attempts
+                .iter()
+                .chain(&self.legacy_best)
+                .all(|&v| v <= 100 && v % 5 == 0)
+            && self.best == self.attempts.iter().chain(&self.legacy_best).copied().max()
+            && (!self.submitted
+                || (!self.answers.contains(&None) && self.attempts.last() == Some(&self.score())))
+            && (self.date.is_empty()
+                || (self.best.unwrap_or_default() >= PASS && valid_date(&self.date)))
     }
 
     pub fn decode(raw: &str) -> Option<Self> {
+        if raw.starts_with('{') {
+            return serde_json::from_str::<Self>(raw).ok().filter(Self::valid);
+        }
+        // V1.3 retained only the active answers and highest score.
         let mut parts = raw.split('|');
         let answers = parts.next()?;
         let submitted = parts.next()?.parse().ok()?;
         let best = match parts.next()? {
             "" => None,
-            s => Some(
-                s.parse::<usize>()
-                    .ok()
-                    .filter(|n| *n <= 100 && n % 5 == 0)?,
-            ),
+            s => Some(s.parse().ok()?),
         };
         let date = parts.next()?;
-        if answers.len() != COUNT
-            || parts.next().is_some()
-            || (!date.is_empty()
-                && (best.unwrap_or(0) < PASS
-                    || date.len() != 10
-                    || !date.bytes().enumerate().all(|(i, c)| {
-                        if i == 4 || i == 7 {
-                            c == b'-'
-                        } else {
-                            c.is_ascii_digit()
-                        }
-                    })))
-        {
+        if answers.len() != COUNT || parts.next().is_some() {
             return None;
         }
         let mut state = Self {
+            legacy_best: best,
             submitted,
             best,
             date: date.into(),
@@ -181,12 +183,34 @@ impl Assessment {
                 _ => return None,
             };
         }
-        if submitted && (state.answers.contains(&None) || !best.is_some_and(|b| b >= state.score()))
-        {
-            return None;
+        if submitted {
+            state.attempts.push(state.score())
         }
-        Some(state)
+        state.valid().then_some(state)
     }
+}
+
+fn valid_date(date: &str) -> bool {
+    if date.len() != 10
+        || !date.bytes().enumerate().all(|(i, b)| {
+            if i == 4 || i == 7 {
+                b == b'-'
+            } else {
+                b.is_ascii_digit()
+            }
+        })
+    {
+        return false;
+    }
+    let year: u32 = date[..4].parse().unwrap();
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let days = match &date[5..7] {
+        "02" => 28 + u8::from(leap),
+        "04" | "06" | "09" | "11" => 30,
+        "01" | "03" | "05" | "07" | "08" | "10" | "12" => 31,
+        _ => return false,
+    };
+    year > 0 && (1..=days).contains(&date[8..].parse().unwrap())
 }
 
 pub fn learner_name(raw: &str) -> Option<String> {
